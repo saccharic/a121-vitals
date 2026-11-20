@@ -1,5 +1,6 @@
 import {
   Component,
+  Fragment,
   type ReactNode,
   useCallback,
   useEffect,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import licenseText from "../../LICENSE?raw";
 import {
-  ApiError,
   type AnalysisStage,
   type Recording,
   request,
@@ -18,31 +18,36 @@ import Playback from "./Playback";
 
 const SOURCE = "https://github.com/saccharic/a121-vitals";
 const LICENSE_DOWNLOAD = `data:text/plain;charset=utf-8,${encodeURIComponent(licenseText)}`;
-const SAMPLE = "application/x-a121-sample";
-const SAMPLE_NAME = "Sample.h5";
+const SAMPLE_DRAG_TYPE = "application/x-a121-sample";
+const SAMPLES = [
+  { id: 1, date: "2026-11-09", dateLabel: "2026년 11월 9일" },
+  { id: 2, date: "2026-11-19", dateLabel: "2026년 11월 19일" },
+] as const;
 const stageNames = {
   reading: "파일 확인",
   signals: "신호 계산",
-  breathing: "호흡 분석",
+  breathing: "재생 준비",
+  heart: "심박 후보 계산",
 };
-const storageKey = "a121-vitals-recording";
 
 type PlaybackEntry = { key: string; record: Recording };
+type SampleNumber = (typeof SAMPLES)[number]["id"];
 
-function openRecording(job: string, file?: File, signal?: AbortSignal) {
+function openRecording(job: string, selection: File | SampleNumber) {
   const parameters = new URLSearchParams({ job });
-  if (file) {
-    parameters.set("filename", file.name);
-    return request<Recording>(`/api/recordings?${parameters}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/octet-stream" },
-      body: file,
-      signal,
-    });
+  if (typeof selection === "number") {
+    return request<Recording>(
+      `/api/examples/sample/${selection}?${parameters}`,
+      {
+        method: "POST",
+      },
+    );
   }
-  return request<Recording>(`/api/examples/sample?${parameters}`, {
+  parameters.set("filename", selection.name);
+  return request<Recording>(`/api/recordings?${parameters}`, {
     method: "POST",
-    signal,
+    headers: { "Content-Type": "application/octet-stream" },
+    body: selection,
   });
 }
 
@@ -54,28 +59,79 @@ function discard(record: Recording | null, keepId?: string) {
   }
 }
 
-function readStored() {
-  try {
-    return sessionStorage.getItem(storageKey);
-  } catch {
-    return null;
-  }
+function MeasurementGuide({
+  busy,
+  children,
+  onOpenSample,
+}: {
+  busy: boolean;
+  children: ReactNode;
+  onOpenSample: (id: SampleNumber) => void;
+}) {
+  return (
+    <section className="viewer-widget measurement-guide" aria-label="측정 안내">
+      <ol>
+        <li>
+          <h2>레이더를 흉부 높이에 고정</h2>
+          <p>
+            레이더 센서가 흉부 정면을 향하게 두고, 센서와 흉부 사이 거리를 0.3m
+            ~ 0.5m 정도로 조정해주세요.
+          </p>
+        </li>
+        <li>
+          <h2>Sparse IQ 데이터 얻기</h2>
+          <p>
+            Acconeer사가 제공하는 Exploration Tool 또는 별도의 소프트웨어를
+            활용하여 흉부로부터의 sparse IQ 데이터를 기록하고 .h5 또는 .hdf5
+            파일로 변환해주세요.
+          </p>
+        </li>
+        <li>
+          <h2>기록 열기</h2>
+          <p>
+            “파일 선택” 버튼을 누르거나 점선 영역에 파일을 끌어다 놓아
+            업로드해주세요.
+          </p>
+        </li>
+      </ol>
+      <div className="guide-sources">
+        {children}
+        <div className="sample-card">
+          <p className="sample-intro">
+            측정 데이터가 없어도 괜찮아요.
+            <br />
+            샘플 데이터로 직접 확인해 보세요.
+          </p>
+          {SAMPLES.map(({ id, date, dateLabel }) => (
+            <Fragment key={id}>
+              <button
+                className="button primary guide-sample"
+                aria-describedby={`sample-date-${id}`}
+                disabled={busy}
+                onClick={() => onOpenSample(id)}
+                draggable={!busy}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData(SAMPLE_DRAG_TYPE, String(id));
+                  event.dataTransfer.effectAllowed = "copy";
+                }}
+              >
+                <Icon type="sample" /> 샘플 #{id} 열기
+              </button>
+              <p className="sample-date" id={`sample-date-${id}`}>
+                <time dateTime={date}>{dateLabel}</time> 측정된 샘플 데이터
+              </p>
+            </Fragment>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
-function remember(id: string | null) {
-  try {
-    if (id) sessionStorage.setItem(storageKey, id);
-    else sessionStorage.removeItem(storageKey);
-  } catch {
-    // The viewer works without storage.
-  }
-}
-
-function Icon({ type }: { type: "upload" | "sample" | "arrow" }) {
+function Icon({ type }: { type: "upload" | "sample" }) {
   const paths = {
     upload: "M12 15V4m-4 4 4-4 4 4M4 15v5h16v-5",
     sample: "M6 3h8l4 4v14H6z M14 3v5h4M9 15h1l2-4 2 6 1-2h1",
-    arrow: "M5 12h14m-5-5 5 5-5 5",
   };
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -113,7 +169,6 @@ export default function App() {
   const [active, setActive] = useState<PlaybackEntry | null>(null);
   const [pending, setPending] = useState<PlaybackEntry | null>(null);
   const [openingName, setOpeningName] = useState<string | null>(null);
-  const [starting, setStarting] = useState(true);
   const [job, setJob] = useState<string | null>(null);
   const [stage, setStage] = useState<AnalysisStage>("reading");
   const [ready, setReady] = useState(false);
@@ -122,11 +177,19 @@ export default function App() {
   const input = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
   const record = active?.record ?? null;
-  const busy = starting || openingName !== null || pending !== null;
-  const selected = pending?.record ?? record;
-  const recordName =
-    openingName ??
-    (selected?.source === "sample" ? SAMPLE_NAME : selected?.name);
+  const busy = openingName !== null || pending !== null;
+  const recordName = openingName ?? pending?.record.name;
+  const chooseFile = () => input.current?.click();
+
+  function returnToGuide() {
+    setActive(null);
+    setReady(false);
+    setDragging(false);
+    setError("");
+    discard(record);
+    window.scrollTo(0, 0);
+  }
+
   const markReady = useCallback(() => setReady(true), []);
   const viewerError = useCallback((message: string) => setError(message), []);
   const playbackFailed = useCallback(() => {
@@ -139,7 +202,6 @@ export default function App() {
     setPending(null);
     setReady(true);
     setError("");
-    remember(pending.record.id);
     discard(record, pending.record.id);
   }, [pending, record]);
   const pendingError = useCallback(
@@ -158,50 +220,21 @@ export default function App() {
   );
 
   useEffect(() => {
-    const id = readStored();
-    const controller = new AbortController();
-    const { signal } = controller;
-    async function restore() {
-      try {
-        await requirePlaybackServer(signal);
-        let next: Recording | undefined;
-        if (id) {
-          try {
-            next = await request<Recording>(
-              `/api/recordings/${encodeURIComponent(id)}`,
-              { signal },
-            );
-          } catch (error) {
-            if (signal.aborted) return;
-            if (!(error instanceof ApiError) || error.status !== 404)
-              throw error;
-            remember(null);
-          }
-        }
-        if (signal.aborted) return;
-        if (!next) {
-          const sampleJob = crypto.randomUUID();
-          setOpeningName(SAMPLE_NAME);
-          setJob(sampleJob);
-          next = await openRecording(sampleJob, undefined, signal);
-        }
-        if (!signal.aborted) {
-          setActive({ key: next.id, record: next });
-          remember(next.id);
-        }
-      } catch (error) {
-        if (!signal.aborted) setError((error as Error).message);
-      } finally {
-        if (!signal.aborted) {
-          setStarting(false);
-          setOpeningName(null);
-          setJob(null);
+    // A fresh page starts at the guide, so release its temporary upload on exit.
+    function releaseUploads(event: PageTransitionEvent) {
+      if (event.persisted) return;
+      for (const entry of [active, pending]) {
+        if (entry?.record.source === "upload") {
+          void request(`/api/recordings/${entry.record.id}`, {
+            method: "DELETE",
+            keepalive: true,
+          }).catch(() => {});
         }
       }
     }
-    void restore();
-    return () => controller.abort();
-  }, []);
+    window.addEventListener("pagehide", releaseUploads);
+    return () => window.removeEventListener("pagehide", releaseUploads);
+  }, [active, pending]);
 
   useEffect(() => {
     if (!job) return;
@@ -226,8 +259,9 @@ export default function App() {
     };
   }, [job]);
 
-  async function load(file?: File) {
+  async function load(selection: File | SampleNumber) {
     if (busy || uploading.current) return;
+    const file = typeof selection === "number" ? null : selection;
     if (file && !/\.h(?:5|df5)$/i.test(file.name)) {
       setError("Acconeer A121 .h5 또는 .hdf5 기록을 선택해 주십시오.");
       return;
@@ -236,19 +270,17 @@ export default function App() {
       setError("파일 크기는 32 MiB 이하여야 합니다.");
       return;
     }
-    const refreshSample =
-      !file && record?.source === "sample" && ready && !error;
     uploading.current = true;
-    if (!refreshSample) setOpeningName(file?.name ?? SAMPLE_NAME);
+    setOpeningName(
+      typeof selection === "number" ? `샘플 #${selection}` : selection.name,
+    );
     setError("");
     try {
       await requirePlaybackServer();
       const id = crypto.randomUUID();
-      if (!refreshSample) {
-        setJob(id);
-        setStage("reading");
-      }
-      const next = await openRecording(id, file);
+      setJob(id);
+      setStage("reading");
+      const next = await openRecording(id, selection);
       if (next.id === record?.id && ready && !error) return;
 
       const entry = { key: id, record: next };
@@ -257,7 +289,6 @@ export default function App() {
       } else {
         setReady(false);
         setActive(entry);
-        remember(next.id);
         discard(record, next.id);
       }
     } catch (error) {
@@ -268,156 +299,141 @@ export default function App() {
       uploading.current = false;
       setJob(null);
       setOpeningName(null);
-      if (input.current) input.current.value = "";
     }
   }
+
+  const progress = busy && (
+    <div className="progress-bar" role="status">
+      <span className="status-dot" aria-hidden="true" />
+      <strong>{job ? `${stageNames[stage]} 중` : "재생 준비 중"}</strong>
+      {recordName && (
+        <span className="record-name" title={recordName}>
+          {recordName}
+        </span>
+      )}
+    </div>
+  );
+  const errorMessage = error && !busy && (
+    <p className="error" role="alert">
+      {error}
+    </p>
+  );
 
   return (
     <div className="site-layout">
       <main className="wrap">
+        <input
+          type="file"
+          accept=".h5,.hdf5"
+          ref={input}
+          hidden
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void load(file);
+          }}
+        />
         <section className="hero" aria-labelledby="title">
-          <h1 id="title">A121 Vitals</h1>
+          <header className="hero-heading">
+            <h1 id="title">A121 Vitals</h1>
+            {active && (
+              <button
+                className="button primary choose-file"
+                disabled={busy}
+                onClick={returnToGuide}
+              >
+                다른 파일 선택하기
+              </button>
+            )}
+          </header>
           <div className="showcase">
             {active ? (
-              [active, pending].map((entry) => {
-                if (!entry) return null;
-                const preparing = entry === pending;
-                return (
-                  <div
-                    key={entry.key}
-                    className={preparing ? "pending-playback" : undefined}
-                    inert={preparing}
-                  >
-                    <PlaybackBoundary
-                      onFailure={preparing ? pendingFailed : playbackFailed}
+              <>
+                {progress}
+                {errorMessage}
+                {[active, pending].map((entry) => {
+                  if (!entry) return null;
+                  const preparing = entry === pending;
+                  return (
+                    <div
+                      key={entry.key}
+                      className={preparing ? "pending-playback" : undefined}
+                      inert={preparing}
                     >
-                      <Playback
-                        record={entry.record}
-                        onReady={preparing ? activatePending : markReady}
-                        onError={preparing ? pendingError : viewerError}
-                      />
-                    </PlaybackBoundary>
-                  </div>
-                );
-              })
+                      <PlaybackBoundary
+                        onFailure={preparing ? pendingFailed : playbackFailed}
+                      >
+                        <Playback
+                          record={entry.record}
+                          onReady={preparing ? activatePending : markReady}
+                          onError={preparing ? pendingError : viewerError}
+                        />
+                      </PlaybackBoundary>
+                    </div>
+                  );
+                })}
+              </>
             ) : (
-              <div className="waiting-panel hero-wait" role="status">
-                {busy ? "재생 준비 중" : "재생 대기"}
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="content-section" aria-labelledby="data-title">
-          <h2 id="data-title">Open a Recording</h2>
-          <div className="source-grid">
-            <div
-              className={
-                dragging
-                  ? "source-card drop-zone is-dragging"
-                  : "source-card drop-zone"
-              }
-              onDragOver={(event) => {
-                event.preventDefault();
-                if (!busy) setDragging(true);
-              }}
-              onDragLeave={(event) => {
-                if (
-                  !(event.relatedTarget instanceof Node) ||
-                  !event.currentTarget.contains(event.relatedTarget)
-                )
-                  setDragging(false);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                if (event.dataTransfer.types.includes(SAMPLE)) void load();
-                else if (event.dataTransfer.files[0])
-                  void load(event.dataTransfer.files[0]);
-              }}
-            >
-              <div className="source-icon">
-                <Icon type="upload" />
-              </div>
-              {busy || record || error ? (
-                <div className="progress-bar" role="status">
-                  {!error && (busy || !ready) && (
-                    <span className="status-dot" aria-hidden="true" />
-                  )}
-                  <strong
-                    className={
-                      error && !busy
-                        ? "status-failed"
-                        : ready && !busy
-                          ? "status-ready"
-                          : undefined
-                    }
+              <MeasurementGuide busy={busy} onOpenSample={load}>
+                <section
+                  aria-label="파일 업로드"
+                  className={dragging ? "drop-zone is-dragging" : "drop-zone"}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    const acceptsDrop =
+                      !busy &&
+                      (event.dataTransfer.types.includes("Files") ||
+                        event.dataTransfer.types.includes(SAMPLE_DRAG_TYPE));
+                    event.dataTransfer.dropEffect = acceptsDrop
+                      ? "copy"
+                      : "none";
+                    setDragging(acceptsDrop);
+                  }}
+                  onDragLeave={(event) => {
+                    if (
+                      !(event.relatedTarget instanceof Node) ||
+                      !event.currentTarget.contains(event.relatedTarget)
+                    )
+                      setDragging(false);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragging(false);
+                    const sampleId =
+                      event.dataTransfer.getData(SAMPLE_DRAG_TYPE);
+                    const sample = SAMPLES.find(
+                      ({ id }) => String(id) === sampleId,
+                    );
+                    if (sample) void load(sample.id);
+                    else if (event.dataTransfer.files[0])
+                      void load(event.dataTransfer.files[0]);
+                  }}
+                >
+                  <div className="source-icon">
+                    <Icon type="upload" />
+                  </div>
+                  <div className="drop-content">
+                    <p className="drop-prompt" id="drop-prompt">
+                      {dragging
+                        ? "여기에 놓으면 기록이 열려요"
+                        : "기록 파일을 여기에 끌어다 놓으세요"}
+                    </p>
+                    {progress || (
+                      <span className="hint">.h5 · .hdf5 · 최대 32 MiB</span>
+                    )}
+                  </div>
+                  <button
+                    className="button primary choose-file"
+                    aria-describedby="drop-prompt"
+                    disabled={busy}
+                    onClick={chooseFile}
                   >
-                    {job
-                      ? `${stageNames[stage]} 중`
-                      : busy
-                        ? "재생 준비 중"
-                        : error
-                          ? "재생 준비 실패"
-                          : ready
-                            ? "재생 준비 완료!"
-                            : "재생 준비 중"}
-                  </strong>
-                  {recordName && (
-                    <span className="record-name" title={recordName}>
-                      {recordName}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <div>
-                  <h3>.H5 파일</h3>
-                  <span className="hint">최대 32 MiB</span>
-                </div>
-              )}
-              <input
-                type="file"
-                accept=".h5,.hdf5"
-                ref={input}
-                hidden
-                onChange={(event) => {
-                  if (event.target.files?.[0]) void load(event.target.files[0]);
-                }}
-              />
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-              >
-                파일 선택
-              </button>
-              {error && !busy && (
-                <p className="error" role="alert">
-                  {error}
-                </p>
-              )}
-            </div>
-
-            <div
-              className="source-card sample-card"
-              draggable={!busy}
-              onDragStart={(event) => {
-                event.dataTransfer.setData(SAMPLE, "sample");
-                event.dataTransfer.effectAllowed = "copy";
-              }}
-            >
-              <div className="source-icon">
-                <Icon type="sample" />
-              </div>
-              <h3>{SAMPLE_NAME}</h3>
-              <button
-                className="button secondary"
-                disabled={busy}
-                onClick={() => void load()}
-              >
-                샘플 열기 <Icon type="arrow" />
-              </button>
-            </div>
+                    파일 선택
+                  </button>
+                  {errorMessage}
+                </section>
+              </MeasurementGuide>
+            )}
           </div>
         </section>
       </main>

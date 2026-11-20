@@ -1,18 +1,20 @@
 # a121-vitals
 
-Replay I/Q, phase, and amplitude from Acconeer A121 Sparse IQ recordings. Compatible recordings also show breathing-rate estimates from the [Acconeer Breathing Reference Application](https://docs.acconeer.com/en/latest/applications/a121/breathing.html).
+Replay Acconeer A121 Sparse IQ recordings in your browser and compare phase- and amplitude-based heart-rate estimates.
 
-## Run locally
+## Quick start
 
-On macOS or Linux, install Python 3.11+ with `venv` and `pip`, and Node.js 22.12+ with `npm`. Run this from the repository root.
+Requires macOS or Linux, Python 3.11+ with `venv` and `pip`, and Node.js 22.12+ with `npm`.
+
+Run the launcher from the repository root.
 
 ```sh
 bash run-local.sh
 ```
 
-The first run downloads dependencies. The launcher builds the viewer and opens it at [127.0.0.1:8000](http://127.0.0.1:8000). Press `Ctrl+C` to stop the server.
+The launcher installs dependencies on the first run and opens the viewer at [127.0.0.1:8000](http://127.0.0.1:8000) by default. Press `Ctrl+C` to stop the server.
 
-The viewer opens `Sample.h5` by default. Under **Open a Recording**, drop an `.h5` or `.hdf5` file (up to 32 MiB) to analyze it locally.
+Open a bundled sample, or select or drop an A121 `.h5` or `.hdf5` recording up to 32 MiB. Heart-rate estimation requires at least 5 seconds of data and a median frame rate above 32 fps.
 
 ## Development checks
 

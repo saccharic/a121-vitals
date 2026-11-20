@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 export type Trace = {
   color: string;
+  dashed?: boolean;
   values: (number | null)[];
   mode?: "line" | "markers" | "line+markers";
 };
@@ -54,7 +55,7 @@ export default function SignalPlot({
   }, []);
 
   const paths = useMemo(() => {
-    return traces.map(({ values, color, mode = "line" }) => {
+    return traces.map(({ values, color, dashed, mode = "line" }) => {
       let connected = false;
       const points: [number, number][] = [];
       const commands: string[] = [];
@@ -74,7 +75,7 @@ export default function SignalPlot({
         connected = true;
       });
       const radius = mode === "markers" && values.length <= 64 ? 2.7 : 1.65;
-      return { color, path: commands.join(" "), points, radius };
+      return { color, dashed, path: commands.join(" "), points, radius };
     });
   }, [traces, x, xMin, xSpan, yMin, ySpan, right, bottom]);
 
@@ -139,10 +140,16 @@ export default function SignalPlot({
           </g>
         );
       })}
-      {paths.map(({ path, points, color, radius }) => (
+      {paths.map(({ path, points, color, dashed, radius }) => (
         <g key={color}>
           {path && (
-            <path d={path} fill="none" stroke={color} strokeWidth={1.5} />
+            <path
+              d={path}
+              fill="none"
+              stroke={color}
+              strokeWidth={1.5}
+              strokeDasharray={dashed ? "5 3" : undefined}
+            />
           )}
           {points.map(([px, py], index) => (
             <circle key={index} cx={px} cy={py} r={radius} fill={color} />

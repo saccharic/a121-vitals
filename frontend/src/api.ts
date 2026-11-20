@@ -84,7 +84,7 @@ export type Timeline = {
   };
 };
 
-export type AnalysisStage = "reading" | "signals" | "breathing";
+export type AnalysisStage = "reading" | "signals" | "heart" | "breathing";
 
 export class ApiError extends Error {
   constructor(
@@ -125,7 +125,7 @@ export async function requirePlaybackServer(signal?: AbortSignal) {
     "/api/health",
     { signal },
   );
-  if (health?.playback_api !== 3) {
+  if (health?.playback_api !== 5) {
     throw new Error(
       "이전 버전의 서버가 실행 중입니다. 기존 서버를 종료한 뒤 bash run-local.sh로 다시 실행하십시오.",
     );
@@ -137,3 +137,19 @@ export function query(params: Record<string, number>): string {
     Object.entries(params).map(([key, value]) => [key, String(value)]),
   ).toString();
 }
+
+export type HeartData = {
+  reason: null;
+  tolerance_bpm: number;
+  center: number;
+  neighbors: number[];
+  profile: number[];
+  phase_bpm: (number | null)[];
+  envelope_bpm: (number | null)[];
+  bpm: (number | null)[];
+  wave_dt_s: number;
+  phase: number[];
+  envelope: number[];
+  breathing_motion: number[];
+};
+export type HeartResult = { reason: string } | HeartData;

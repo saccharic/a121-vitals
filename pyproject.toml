@@ -23,4 +23,4 @@ a121-vitals = "a121_vitals.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-a121_vitals = ["samples/1109 data.h5"]
+a121_vitals = ["samples/noBreath 1109 data.h5", "samples/breath record 1119 1322.h5"]

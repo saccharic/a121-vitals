@@ -17,6 +17,7 @@ import h5py
 import numpy as np
 
 from .analysis import EXPLORATION_TOOL_VERSION, FLAGS, SignalAnalysis, estimate_breathing, load_breathing_settings, prepare_signals
+from .heart import prepare_heart
 from .recording import summarize_record
 
 MIB = 1024 * 1024
@@ -144,6 +145,15 @@ class Recording:
             "mean_amplitude": analysis.mean_amplitude[indices, selected].tolist(),
         }
 
+    def heart(self, session: int, group: int, sensor: int, subsweep: int, start_s: int | None = None) -> dict:
+        try:
+            trace = self.signals[session, group, sensor].heart[subsweep]
+        except (KeyError, IndexError):
+            raise ViewerError("Session, group, sensor, or subsweep does not exist.", 404) from None
+        if isinstance(trace, str):
+            return {"reason": trace}
+        return trace.timeline() if start_s is None else trace.window(start_s)
+
     def timeline(self, session: int, group: int, sensor: int) -> dict[str, Any]:
         try:
             analysis = self.signals[session, group, sensor]
@@ -178,7 +188,7 @@ class RecordingStore:
             self.prune()
             if source == "sample":
                 for item in self.records.values():
-                    if item.source == "sample":
+                    if item.source == "sample" and item.name == name:
                         item.last_access = time.monotonic()
                         return item
             if len(self.records) >= self.max_records:
@@ -196,7 +206,8 @@ class RecordingStore:
                                     estimated += session.num_frames * (sweeps * points * 24 + points * 4 + 72)
                         if estimated > self.record_limit:
                             raise ViewerError("Recording is too large when decoded (128 MiB limit).", 413)
-                        if estimated + sum(r.estimated_bytes for r in self.records.values()) > self.cache_limit:
+                        cache_used = sum(r.estimated_bytes for r in self.records.values())
+                        if estimated + cache_used > self.cache_limit:
                             raise ViewerError("Viewer memory is full. Remove a recording and try again.", 503)
                         breathing_settings = load_breathing_settings(persistent)
                         record = a121.InMemoryRecord.from_record(persistent)
@@ -215,8 +226,29 @@ class RecordingStore:
                         for sensor, results in results_by_sensor.items():
                             metadata = session.extended_metadata[group][sensor]
                             key = (session_index, group, sensor)
-                            streams[key] = (results, session.session_config.groups[group][sensor], metadata)
-                            signals[key] = prepare_signals(results, metadata.frame_shape)
+                            sensor_config = session.session_config.groups[group][sensor]
+                            streams[key] = (results, sensor_config, metadata)
+                            analysis, coherent = prepare_signals(results, metadata.frame_shape)
+                            signals[key] = analysis
+                            if progress:
+                                progress("heart")
+                            ticks = results.tick
+                            heart_time = ((ticks - ticks[0]) / record.server_info.ticks_per_second
+                                          if len(ticks) else analysis.elapsed)
+                            flagged = any(np.any(getattr(results, name)) for name in FLAGS)
+                            for index, sub in enumerate(sensor_config.subsweeps):
+                                start = int(metadata.subsweep_data_offset[index])
+                                # Up to 1.5 interpolated samples per frame under the gap check.
+                                budget = len(ticks) * 104 + sub.num_points * 8 + 1024
+                                if estimated + budget > min(self.record_limit, self.cache_limit - cache_used):
+                                    analysis.heart.append("memory_limit")
+                                    continue
+                                trace = prepare_heart(coherent[:, start:start + sub.num_points],
+                                                      heart_time, sub, flagged)
+                                analysis.heart.append(trace)
+                                if not isinstance(trace, str):
+                                    estimated += budget
+                            del coherent
                 if progress:
                     progress("breathing")
                 for key, (results, sensor_config, metadata) in streams.items():

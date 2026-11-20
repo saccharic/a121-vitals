@@ -15,7 +15,7 @@ import h5py
 import numpy as np
 
 from a121_vitals.viewer import RecordingStore
-from a121_vitals.web import SAMPLE_PATH, create_app
+from a121_vitals.web import SAMPLE_PATHS, create_app
 from test_recording import write_recording
 
 
@@ -92,13 +92,32 @@ class WebTests(unittest.TestCase):
     def test_complete_timeline_and_unsupported_breathing(self):
         stages = []
         item = self.store.add(self.path, self.path.name, progress=stages.append)
-        self.assertEqual(stages, ['signals', 'breathing'])
+        self.assertEqual(stages, ['signals', 'heart', 'breathing'])
         response = self.client.get(f'/api/recordings/{item.id}/timeline')
         self.assertEqual(response.status_code, 200)
         timeline = response.json()
         np.testing.assert_allclose(timeline['elapsed_s'], [0, .05, .11, .2, .21])
         self.assertEqual(timeline['breathing']['reason'], 'missing_settings')
         self.assertEqual(timeline['breathing']['rates'], [])
+        url = f'/api/recordings/{item.id}/heart'
+        self.assertEqual(self.client.get(url, params={'subsweep': 1}).json()['reason'], 'too_short')
+        self.assertEqual(self.client.get(url, params={'subsweep': 2}).status_code, 404)
+        self.assertEqual(self.client.get(url, params={'start_s': -1}).status_code, 422)
+
+    def test_heart_timeline_matches_all_sample_frames(self):
+        sample = self.client.post('/api/examples/sample').json()
+        url = f'/api/recordings/{sample["id"]}'
+        times = self.client.get(url + '/timeline').json()['elapsed_s']
+        data = self.client.get(url + '/heart/timeline').json()
+        self.assertIsNone(data['reason'])
+        for key in ('phase_bpm', 'envelope_bpm', 'bpm'):
+            self.assertEqual(len(data[key]), len(times))
+        for a, b, reported in zip(data['phase_bpm'], data['envelope_bpm'], data['bpm']):
+            if a is not None and b is not None and abs(a-b) <= data['tolerance_bpm']:
+                self.assertAlmostEqual(reported, (a+b)/2)
+            else:
+                self.assertIsNone(reported)
+        self.assertEqual(self.client.get(url + '/heart/timeline?subsweep=99').status_code, 404)
 
     def test_csv_preserves_original_values_and_subsweep_offsets(self):
         record = self.upload()
@@ -193,29 +212,42 @@ class WebTests(unittest.TestCase):
             self.assertEqual(client.get('/api/unknown').status_code, 404)
             health = client.get('/api/health')
             self.assertEqual(health.headers['cache-control'], 'no-store')
-            self.assertEqual(health.json()['playback_api'], 3)
+            self.assertEqual(health.json()['playback_api'], 5)
 
     def test_bundled_sample_playback_without_download(self):
         self.assertEqual(self.client.get('/api/examples/sample.h5').status_code, 404)
-        with h5py.File(SAMPLE_PATH, 'r') as sample_file:
-            connection = json.loads(sample_file['client_info'][()])
-            self.assertEqual(connection['serial']['port'], 'redacted')
+        self.assertEqual(self.client.post('/api/examples/sample/3').status_code, 404)
+        samples = {}
+        for number, name, date, frame_count in [
+            (1, 'noBreath 1109 data.h5', '2026-11-09', 1540),
+            (2, 'breath record 1119 1322.h5', '2026-11-19', 1271),
+        ]:
+            with self.subTest(number=number):
+                with h5py.File(SAMPLE_PATHS[number], 'r') as sample_file:
+                    connection = json.loads(sample_file['client_info'][()])
+                    self.assertEqual(connection['serial']['port'], 'redacted')
 
-        response = self.client.post('/api/examples/sample')
-        self.assertEqual(response.status_code, 201, response.text)
-        sample = response.json()
-        self.assertEqual(sample['name'], '1109 data.h5')
-        self.assertEqual(sample['source'], 'sample')
+                response = self.client.post(f'/api/examples/sample/{number}')
+                self.assertEqual(response.status_code, 201, response.text)
+                sample = response.json()
+                self.assertEqual(sample['name'], name)
+                self.assertEqual(sample['source'], 'sample')
+                self.assertTrue(sample['summary']['recorded_at'].startswith(f'{date}T'))
+                samples[number] = sample['id']
 
-        record = f"/api/recordings/{sample['id']}"
-        timeline = self.client.get(f'{record}/timeline').json()
-        self.assertEqual(len(timeline['elapsed_s']), 1540)
-        self.assertEqual(timeline['breathing']['reason'], 'missing_settings')
-        frame = self.client.get(f'{record}/window?stop=1').json()
-        self.assertEqual(len(frame['phase'][0]), 40)
-        self.assertEqual(len(frame['mean_amplitude'][0]), 40)
-        self.assertEqual(self.client.delete(record).status_code, 204)
-        self.assertEqual(self.client.post('/api/examples/sample').json()['id'], sample['id'])
+                record = f"/api/recordings/{sample['id']}"
+                timeline = self.client.get(f'{record}/timeline').json()
+                self.assertEqual(len(timeline['elapsed_s']), frame_count)
+                self.assertEqual(timeline['breathing']['reason'], 'missing_settings')
+                frame = self.client.get(f'{record}/window?stop=1').json()
+                self.assertEqual(len(frame['phase'][0]), 40)
+                self.assertEqual(len(frame['mean_amplitude'][0]), 40)
+
+        self.assertNotEqual(samples[1], samples[2])
+        for number, recording_id in samples.items():
+            self.assertEqual(self.client.delete(f'/api/recordings/{recording_id}').status_code, 204)
+            self.assertEqual(self.client.post(f'/api/examples/sample/{number}').json()['id'], recording_id)
+        self.assertEqual(self.client.post('/api/examples/sample').json()['id'], samples[2])
 
     def test_api_rejects_cross_origin_browser_requests(self):
         for headers in [

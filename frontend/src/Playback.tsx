@@ -7,24 +7,19 @@ import {
   query,
   request,
 } from "./api";
+import {
+  CandidateComparison,
+  ChestSummary,
+  useHeartTimeline,
+} from "./HeartInference";
 import SignalPlot, { type Trace } from "./SignalPlot";
 
 const DetailChart = lazy(() => import("./Chart"));
-const BREATHING =
-  "https://docs.acconeer.com/en/latest/applications/a121/breathing.html";
 const colors = {
   i: "#a6c9ff",
   q: "#f6b994",
   phase: "#c8deab",
   amplitude: "#aec6ff",
-};
-const stateLabels: Record<string, string> = {
-  estimated: "추정값 있음",
-  no_presence: "사람이 감지되지 않음",
-  motion: "움직임 감지",
-  finding_distance: "대상 거리 확인 중",
-  warming_up: "분석 구간 확보 중",
-  invalid_signal: "기록 품질 또는 프레임 간격 불량",
 };
 const metricLabels = { iq: "I/Q", phase: "위상", amplitude: "진폭" };
 type Metric = keyof typeof metricLabels;
@@ -151,6 +146,9 @@ function Player({
   const [playbackStart, setPlaybackStart] = useState<number | null>(null);
   const playing = playbackStart !== null;
   const [activated, setActivated] = useState(false);
+  const heart = useHeartTimeline(
+    `${base}/heart/timeline?${query({ ...streamQuery, subsweep })}`,
+  );
   const [metric, setMetric] = useState<Metric>("amplitude");
   const [showDetail, setShowDetail] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -272,9 +270,7 @@ function Player({
   const duration = times[lastFrame] ?? 0;
   const now = reliableTime ? (times[frameIndex] ?? 0) : frameIndex;
   const timelineEnd = reliableTime ? duration : lastFrame;
-  const rate = timeline?.breathing.rates[frameIndex];
-  const breathState = timeline?.breathing.states[frameIndex];
-  const breathReason = timeline?.breathing.reason;
+  const heartData = heart.result?.reason === null ? heart.result : null;
   const sourceAxis = reliableTime ? "기록 시간 (초)" : "프레임 번호";
   const commonDomain: [number, number] = [0, timelineEnd];
   const distanceDomain: [number, number] = [
@@ -346,51 +342,6 @@ function Player({
     return amplitudeAxis(peak);
   }, [overview, point]);
 
-  const breathingHistory = useMemo(() => {
-    const x: number[] = [];
-    const values: (number | null)[] = [];
-    let peak = 20;
-    if (timeline && !timeline.breathing.reason) {
-      const { rates } = timeline.breathing;
-      const step = Math.max(1, Math.ceil(rates.length / 1800));
-      for (let start = 0; start < rates.length; start += step) {
-        const end = Math.min(start + step, rates.length);
-        let firstValid = -1;
-        let hasGap = false;
-        for (let index = start; index < end; index++) {
-          const rate = rates[index];
-          if (rate === null) hasGap = true;
-          else {
-            if (firstValid === -1) firstValid = index;
-            peak = Math.max(peak, rate);
-          }
-        }
-        // Break the line when a display bucket contains an unestimated frame.
-        if (hasGap && values.length && values[values.length - 1] !== null) {
-          x.push(timeline.elapsed_s[start]);
-          values.push(null);
-        }
-        if (firstValid !== -1) {
-          x.push(timeline.elapsed_s[firstValid]);
-          values.push(rates[firstValid]);
-          if (hasGap) {
-            x.push(timeline.elapsed_s[end - 1]);
-            values.push(null);
-          }
-        }
-      }
-    }
-    const traces: Trace[] = [
-      { color: colors.amplitude, values, mode: "line+markers" },
-    ];
-    return {
-      x,
-      traces,
-      peak: Math.ceil(peak / 10) * 10,
-      hasEstimate: values.some((value) => value !== null),
-    };
-  }, [timeline]);
-
   function seek(value: number) {
     setPlaybackStart(null);
     setFrameIndex(reliableTime ? closest(times, value) : Math.round(value));
@@ -446,298 +397,316 @@ function Player({
 
   return (
     <div className="viewer">
-      <div className="player-controls">
-        <button
-          className="button primary play-button"
-          aria-label={playing ? "일시정지" : "재생"}
-          disabled={!reliableTime || lastFrame < 1 || (!window && !playing)}
-          onClick={togglePlaying}
-        >
-          <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>{" "}
-          {playing ? "일시정지" : "재생"}
-        </button>
-        <div className="timeline-control">
-          <input
-            type="range"
-            aria-label={sourceAxis}
-            min={0}
-            max={timelineEnd || 1}
-            step={reliableTime ? "any" : 1}
-            value={now}
-            disabled={lastFrame < 1}
-            onChange={(event) => seek(Number(event.target.value))}
-          />
-          <div className="timeline-labels">
-            <span>{reliableTime ? "0.00초" : "프레임 0"}</span>
-            <span>
-              {reliableTime ? `${number(duration)}초` : `프레임 ${lastFrame}`}
-            </span>
-          </div>
-        </div>
-        <div className="playback-time">
-          <strong>
-            {reliableTime ? `${number(now)}초` : `#${frameIndex}`}
-          </strong>
-        </div>
-      </div>
-
-      {!reliableTime && (
-        <p className="quality-note">
-          프레임 시간이 역행하거나 겹칩니다. 시간 막대로 프레임을 직접 확인할 수
-          있습니다.
-        </p>
-      )}
-      {loadError && (
-        <p className="quality-note">
-          재생 구간을 불러오지 못했습니다.{" "}
+      <section
+        className="viewer-widget playback-widget"
+        aria-label="재생 및 거리별 측정값"
+      >
+        <div className="player-controls">
           <button
-            className="text-link"
-            onClick={() => {
-              setLoadError("");
-              onError("");
-              setRetry((value) => value + 1);
-            }}
+            className="button primary play-button"
+            aria-label={playing ? "일시정지" : "재생"}
+            disabled={!reliableTime || lastFrame < 1 || (!window && !playing)}
+            onClick={togglePlaying}
           >
-            다시 불러오기
+            <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>{" "}
+            {playing ? "일시정지" : "재생"}
           </button>
-        </p>
-      )}
-
-      <div className="plot-heading">
-        <h3>거리별 신호</h3>
-        {!window && <span className="hint">구간 불러오는 중</span>}
-      </div>
-      <div className="profiles">
-        {metrics.map((type) => (
-          <div className="plot-card" key={type}>
-            <div className="plot-title">
-              <h4>{type === "iq" ? "Sparse IQ" : metricLabels[type]}</h4>
-            </div>
-            <SignalPlot
-              label={`거리별 ${metricLabels[type]}`}
-              x={distances}
-              traces={profileTraces[type]}
-              xDomain={distanceAxis}
-              yDomain={axisRanges[type]}
-              yTicks={
-                type === "phase"
-                  ? phaseTicks
-                  : type === "amplitude"
-                    ? profileAmplitudeAxis.ticks
-                    : undefined
-              }
-              distanceAxis
-              cursor={distances[point]}
-              onSelect={(value) => setPoint(closest(distances, value))}
-            />
-            <div className="plot-footer">
-              {type === "iq" && (
-                <span className="legend">
-                  <i style={{ background: colors.i }} /> I{" "}
-                  <i style={{ background: colors.q }} /> Q
-                </span>
-              )}
-              <span>거리 (m)</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="plot-card focus-plot">
-        <div className="plot-title">
-          <div>
-            <h4>선택 거리의 시계열</h4>
+          <div className="timeline-control">
             <input
-              className="distance-control"
               type="range"
-              aria-label="거리 지점"
-              aria-valuetext={`${number(distances[point], 3)} m`}
+              aria-label={sourceAxis}
               min={0}
-              max={distances.length - 1}
-              value={point}
-              disabled={distances.length < 2}
-              onChange={(event) => setPoint(Number(event.target.value))}
+              max={timelineEnd || 1}
+              step={reliableTime ? "any" : 1}
+              value={now}
+              disabled={lastFrame < 1}
+              onChange={(event) => seek(Number(event.target.value))}
             />
-          </div>
-          <div className="metric-switch" role="group" aria-label="시계열 항목">
-            {metrics.map((type) => (
-              <button
-                key={type}
-                aria-pressed={metric === type}
-                onClick={() => setMetric(type)}
-              >
-                {metricLabels[type]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <SignalPlot
-          label="선택 거리의 시간 변화"
-          height={266}
-          x={overviewAxis}
-          traces={overviewTraces}
-          xDomain={commonDomain}
-          yDomain={
-            metric === "amplitude"
-              ? timeAmplitudeAxis.domain
-              : axisRanges[metric]
-          }
-          yTicks={
-            metric === "phase"
-              ? phaseTicks
-              : metric === "amplitude"
-                ? timeAmplitudeAxis.ticks
-                : undefined
-          }
-          cursor={now}
-          onSelect={seek}
-        />
-        <div className="plot-footer">
-          <span>{sourceAxis}</span>
-        </div>
-      </div>
-
-      {!breathReason && (
-        <div className="plot-card breathing-plot">
-          <div className="plot-title">
-            <div>
-              <h4>호흡수 추정</h4>
-              <a className="text-link" href={BREATHING}>
-                Acconeer Breathing · {timeline.exploration_tool_version}
-              </a>
+            <div className="timeline-labels">
+              <span>{reliableTime ? "0.00초" : "프레임 0"}</span>
+              <span>
+                {reliableTime ? `${number(duration)}초` : `프레임 ${lastFrame}`}
+              </span>
             </div>
-            <span className="rate">
-              {rate == null ? "—" : number(rate, 1)} <small>회/분</small>
-            </span>
           </div>
-          {breathingHistory.hasEstimate ? (
-            <SignalPlot
-              label="기록 시간에 따른 호흡수 추정"
-              x={breathingHistory.x}
-              traces={breathingHistory.traces}
-              xDomain={commonDomain}
-              yDomain={[0, breathingHistory.peak]}
-              cursor={now}
-              onSelect={seek}
-            />
-          ) : (
-            <div className="breath-empty">추정 구간 없음</div>
-          )}
-          <div className="plot-footer">
-            <span>
-              {breathState ? stateLabels[breathState] : "추정값 없음"}
-            </span>
-            <span>
-              {timeline.breathing.window_s
-                ? `분석 구간 ${number(timeline.breathing.window_s, 0)}초`
-                : "회/분"}
-            </span>
+          <div className="playback-time">
+            <strong>
+              {reliableTime ? `${number(now)}초` : `#${frameIndex}`}
+            </strong>
           </div>
         </div>
-      )}
+
+        {!reliableTime && (
+          <p className="quality-note">
+            프레임 시간이 역행하거나 겹칩니다. 시간 막대로 프레임을 직접 확인할
+            수 있습니다.
+          </p>
+        )}
+        {loadError && (
+          <p className="quality-note">
+            재생 구간을 불러오지 못했습니다.{" "}
+            <button
+              className="text-link"
+              onClick={() => {
+                setLoadError("");
+                onError("");
+                setRetry((value) => value + 1);
+              }}
+            >
+              다시 불러오기
+            </button>
+          </p>
+        )}
+
+        {stream.subsweeps.length > 1 && (
+          <label className="stream-select">
+            분석 서브스윕
+            <select
+              value={subsweep}
+              onChange={(event) =>
+                changeSelection(Number(event.target.value), sweep)
+              }
+            >
+              {stream.subsweeps.map((s) => (
+                <option key={s.index} value={s.index}>
+                  {s.index}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!window && (
+          <span className="hint" role="status">
+            구간 불러오는 중
+          </span>
+        )}
+        <div className="profiles">
+          {metrics.map((type) => (
+            <div className="plot-card" key={type}>
+              <div className="plot-title">
+                <h4>{type === "iq" ? "Sparse IQ" : metricLabels[type]}</h4>
+              </div>
+              <SignalPlot
+                label={`거리별 ${metricLabels[type]}`}
+                x={distances}
+                traces={profileTraces[type]}
+                xDomain={distanceAxis}
+                yDomain={axisRanges[type]}
+                yTicks={
+                  type === "phase"
+                    ? phaseTicks
+                    : type === "amplitude"
+                      ? profileAmplitudeAxis.ticks
+                      : undefined
+                }
+                distanceAxis
+                cursor={distances[point]}
+                onSelect={(value) => setPoint(closest(distances, value))}
+              />
+              <div className="plot-footer">
+                {type === "iq" && (
+                  <span className="legend">
+                    <i style={{ background: colors.i }} /> I{" "}
+                    <i style={{ background: colors.q }} /> Q
+                  </span>
+                )}
+                <span>거리 (m)</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <ChestSummary
+          data={heartData}
+          pending={!heart.result && !heart.error}
+          distances={distances}
+          frameIndex={frameIndex}
+          timeLabel={reliableTime ? `${number(now)}초` : `프레임 ${frameIndex}`}
+        />
+      </section>
+      <CandidateComparison
+        data={heartData}
+        reason={heart.result?.reason}
+        error={heart.error}
+        onRetry={heart.retry}
+        times={timeline.elapsed_s}
+        frameIndex={frameIndex}
+        now={reliableTime ? now : 0}
+        duration={reliableTime ? duration : 0}
+        seek={seek}
+      />
 
       <details
-        className="inspection"
+        className="viewer-widget details-widget"
+        open={showDetail}
         onToggle={(event) => setShowDetail(event.currentTarget.open)}
       >
-        <summary>기록 설정 및 원본 데이터</summary>
+        <summary>세부 데이터</summary>
         {showDetail && (
-          <div className="inspection-body">
-            <p className="hint">
-              {stream.num_frames.toLocaleString()} 프레임 ·{" "}
-              {stream.frame_shape[0]} 스윕/프레임 · Exploration Tool{" "}
-              {libraryVersion}
-            </p>
-            <div className="inspection-options">
-              <label>
-                서브스윕
-                <select
-                  value={subsweep}
-                  onChange={(event) =>
-                    changeSelection(Number(event.target.value), sweep)
-                  }
+          <div className="details-content">
+            <div className="plot-card focus-plot">
+              <div className="plot-title">
+                <div>
+                  <h4>선택 거리의 시계열</h4>
+                  <input
+                    className="distance-control"
+                    type="range"
+                    aria-label="거리 지점"
+                    aria-valuetext={`${number(distances[point], 3)} m`}
+                    min={0}
+                    max={distances.length - 1}
+                    value={point}
+                    disabled={distances.length < 2}
+                    onChange={(event) => setPoint(Number(event.target.value))}
+                  />
+                </div>
+                <div
+                  className="metric-switch"
+                  role="group"
+                  aria-label="시계열 항목"
                 >
-                  {stream.subsweeps.map((sub) => (
-                    <option key={sub.index} value={sub.index}>
-                      {sub.index}
-                    </option>
+                  {metrics.map((type) => (
+                    <button
+                      key={type}
+                      aria-pressed={metric === type}
+                      onClick={() => setMetric(type)}
+                    >
+                      {metricLabels[type]}
+                    </button>
                   ))}
-                </select>
-              </label>
-              <label>
-                스윕
-                <select
-                  value={sweep}
-                  onChange={(event) =>
-                    changeSelection(subsweep, Number(event.target.value))
-                  }
-                >
-                  {Array.from({ length: stream.frame_shape[0] }, (_, index) => (
-                    <option key={index} value={index}>
-                      {index}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <a
-                className="button secondary"
-                href={`${base}/frame.csv?${query({ ...options, frame_index: frameIndex })}`}
-                download
-              >
-                현재 프레임 CSV
-              </a>
-            </div>
-            <p className="hint">
-              포화 {stream.flag_counts.data_saturated ?? 0} · 지연{" "}
-              {stream.flag_counts.frame_delayed ?? 0} · 보정 필요{" "}
-              {stream.flag_counts.calibration_needed ?? 0} 프레임
-            </p>
-            {!!stream.warnings.length && (
-              <ul className="hint">
-                {stream.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-            )}
-            {window && (
-              <div className="data-table">
-                <table>
-                  <caption>
-                    프레임 {frameIndex} · 스윕 {sweep}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">거리 (m)</th>
-                      <th scope="col">I</th>
-                      <th scope="col">Q</th>
-                      <th scope="col">위상 (rad)</th>
-                      <th scope="col">진폭</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {distances.map((distance, index) => (
-                      <tr key={index}>
-                        <td>{number(distance, 4)}</td>
-                        <td>{window.i[row][index]}</td>
-                        <td>{window.q[row][index]}</td>
-                        <td>{number(window.phase[row][index], 4)}</td>
-                        <td>{number(window.amplitude[row][index], 2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                </div>
               </div>
-            )}
-            <h4>거리–시간 위상 지도</h4>
-            <Suspense
-              fallback={<p className="hint">위상 지도를 불러오는 중입니다.</p>}
-            >
-              <PhaseMap
-                overview={overview}
-                times={overviewAxis}
-                axisLabel={sourceAxis}
+              <SignalPlot
+                label="선택 거리의 시간 변화"
+                height={266}
+                x={overviewAxis}
+                traces={overviewTraces}
+                xDomain={commonDomain}
+                yDomain={
+                  metric === "amplitude"
+                    ? timeAmplitudeAxis.domain
+                    : axisRanges[metric]
+                }
+                yTicks={
+                  metric === "phase"
+                    ? phaseTicks
+                    : metric === "amplitude"
+                      ? timeAmplitudeAxis.ticks
+                      : undefined
+                }
+                cursor={now}
+                onSelect={seek}
               />
-            </Suspense>
+              <div className="plot-footer">
+                <span>{sourceAxis}</span>
+              </div>
+            </div>
+
+            <section className="inspection">
+              <h4>기록 설정 및 원본 데이터</h4>
+              <div className="inspection-body">
+                <p className="hint">
+                  {stream.num_frames.toLocaleString()} 프레임 ·{" "}
+                  {stream.frame_shape[0]} 스윕/프레임 · Exploration Tool{" "}
+                  {libraryVersion}
+                </p>
+                <div className="inspection-options">
+                  <label>
+                    서브스윕
+                    <select
+                      value={subsweep}
+                      onChange={(event) =>
+                        changeSelection(Number(event.target.value), sweep)
+                      }
+                    >
+                      {stream.subsweeps.map((sub) => (
+                        <option key={sub.index} value={sub.index}>
+                          {sub.index}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    스윕
+                    <select
+                      value={sweep}
+                      onChange={(event) =>
+                        changeSelection(subsweep, Number(event.target.value))
+                      }
+                    >
+                      {Array.from(
+                        { length: stream.frame_shape[0] },
+                        (_, index) => (
+                          <option key={index} value={index}>
+                            {index}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <a
+                    className="button secondary"
+                    href={`${base}/frame.csv?${query({ ...options, frame_index: frameIndex })}`}
+                    download
+                  >
+                    현재 프레임 CSV
+                  </a>
+                </div>
+                <p className="hint">
+                  포화 {stream.flag_counts.data_saturated ?? 0} · 지연{" "}
+                  {stream.flag_counts.frame_delayed ?? 0} · 보정 필요{" "}
+                  {stream.flag_counts.calibration_needed ?? 0} 프레임
+                </p>
+                {!!stream.warnings.length && (
+                  <ul className="hint">
+                    {stream.warnings.map((warning) => (
+                      <li key={warning}>{warning}</li>
+                    ))}
+                  </ul>
+                )}
+                {window && (
+                  <div className="data-table">
+                    <table>
+                      <caption>
+                        프레임 {frameIndex} · 스윕 {sweep}
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">거리 (m)</th>
+                          <th scope="col">I</th>
+                          <th scope="col">Q</th>
+                          <th scope="col">위상 (rad)</th>
+                          <th scope="col">진폭</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {distances.map((distance, index) => (
+                          <tr key={index}>
+                            <td>{number(distance, 4)}</td>
+                            <td>{window.i[row][index]}</td>
+                            <td>{window.q[row][index]}</td>
+                            <td>{number(window.phase[row][index], 4)}</td>
+                            <td>{number(window.amplitude[row][index], 2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <h4>거리–시간 위상 지도</h4>
+                <Suspense
+                  fallback={
+                    <p className="hint">위상 지도를 불러오는 중입니다.</p>
+                  }
+                >
+                  <PhaseMap
+                    overview={overview}
+                    times={overviewAxis}
+                    axisLabel={sourceAxis}
+                  />
+                </Suspense>
+              </div>
+            </section>
           </div>
         )}
       </details>

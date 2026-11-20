@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.metadata import version
 import math
 from typing import Any
@@ -10,6 +10,8 @@ from typing import Any
 from acconeer.exptool import a121
 from acconeer.exptool.a121.algo import breathing
 import numpy as np
+
+from .heart import HeartTrace
 
 FLAGS = ("data_saturated", "frame_delayed", "calibration_needed")
 EXPLORATION_TOOL_VERSION = version("acconeer-exptool")
@@ -23,6 +25,7 @@ class SignalAnalysis:
     mean_amplitude: np.ndarray
     breathing: dict[str, Any]
     max_amplitude: float
+    heart: list[HeartTrace | str] = field(default_factory=list)
 
 
 def load_breathing_settings(record: a121.H5Record) -> tuple[int, breathing.RefAppConfig] | None:
@@ -35,21 +38,24 @@ def load_breathing_settings(record: a121.H5Record) -> tuple[int, breathing.RefAp
         return None
 
 
-def prepare_signals(results: a121.StackedResults, shape: tuple[int, ...]) -> SignalAnalysis:
+def prepare_signals(results: a121.StackedResults, shape: tuple[int, ...]) -> tuple[SignalAnalysis, np.ndarray]:
     count = len(results)
     phase = np.empty((count, *shape), dtype=np.float32)
     amplitude = np.empty_like(phase)
     mean_amplitude = np.empty((count, shape[1]), dtype=np.float32)
+    coherent_iq = np.empty((count, shape[1]), dtype=np.complex128)
     block = max(1, 65536 // math.prod(shape))
     for start in range(0, count, block):
         stop = min(start + block, count)
         iq = np.stack([results[index].frame for index in range(start, stop)])
+        coherent_iq[start:stop] = iq.mean(axis=1)
         np.arctan2(iq.imag, iq.real, out=phase[start:stop])
         np.hypot(iq.real, iq.imag, out=amplitude[start:stop])
         mean_amplitude[start:stop] = amplitude[start:stop].mean(axis=1)
     times = results.tick_time
-    return SignalAnalysis(times - times[0] if count else times, phase, amplitude, mean_amplitude, {},
-                          float(amplitude.max(initial=0)))
+    analysis = SignalAnalysis(times - times[0] if count else times, phase, amplitude, mean_amplitude, {},
+                              float(amplitude.max(initial=0)))
+    return analysis, coherent_iq
 
 
 def estimate_breathing(

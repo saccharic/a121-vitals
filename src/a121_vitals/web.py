@@ -21,7 +21,11 @@ from .viewer import MAX_UPLOAD_BYTES, RecordingStore, ViewerError
 
 Index = Annotated[int, Query(ge=0)]
 Sensor = Annotated[int, Query(ge=1)]
-SAMPLE_PATH = Path(__file__).with_name("samples") / "1109 data.h5"
+SAMPLE_DIR = Path(__file__).with_name("samples")
+SAMPLE_PATHS = {
+    1: SAMPLE_DIR / "noBreath 1109 data.h5",
+    2: SAMPLE_DIR / "breath record 1119 1322.h5",
+}
 
 
 def create_app(
@@ -50,7 +54,7 @@ def create_app(
             records.records.clear()
 
     app = FastAPI(title="a121-vitals", version="0.1.0", lifespan=lifespan,
-                  description="Sparse IQ playback and Acconeer breathing-rate analysis.")
+                  description="Sparse IQ playback, two-cue heart-rate inference, and Acconeer breathing analysis.")
     app.state.store = records
 
     @app.exception_handler(ViewerError)
@@ -79,7 +83,7 @@ def create_app(
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "max_upload_bytes": MAX_UPLOAD_BYTES, "playback_api": 3}
+        return {"status": "ok", "max_upload_bytes": MAX_UPLOAD_BYTES, "playback_api": 5}
 
     @asynccontextmanager
     async def ingestion(job: UUID | None, *, wait: bool = False):
@@ -138,11 +142,18 @@ def create_app(
                 "Content-Disposition": 'attachment; filename="synthetic-demo.h5"',
             })
 
+    @app.post("/api/examples/sample/{number}", status_code=201)
+    async def numbered_sample(number: int, job: UUID | None = None):
+        path = SAMPLE_PATHS.get(number)
+        if path is None:
+            raise ViewerError("Sample not found.", 404)
+        async with ingestion(job, wait=True) as report:
+            item = await run_in_threadpool(records.add, path, path.name, "sample", report)
+            return item.describe()
+
     @app.post("/api/examples/sample", status_code=201)
     async def sample(job: UUID | None = None):
-        async with ingestion(job, wait=True) as report:
-            item = await run_in_threadpool(records.add, SAMPLE_PATH, SAMPLE_PATH.name, "sample", report)
-            return item.describe()
+        return await numbered_sample(2, job)
 
     @app.get("/api/recordings/{recording_id}")
     def describe(recording_id: str):
@@ -164,6 +175,16 @@ def create_app(
                start: Index = 0, sweep_index: Index = 0,
                max_frames: Annotated[int, Query(ge=1, le=512)] = 256):
         return records.get(recording_id).window(session, group, sensor, subsweep, start, stop, sweep_index, max_frames)
+
+    @app.get("/api/recordings/{recording_id}/heart/timeline")
+    def heart_timeline(recording_id: str, session: Index = 0, group: Index = 0,
+                       sensor: Sensor = 1, subsweep: Index = 0):
+        return records.get(recording_id).heart(session, group, sensor, subsweep)
+
+    @app.get("/api/recordings/{recording_id}/heart")
+    def heart_window(recording_id: str, session: Index = 0, group: Index = 0, sensor: Sensor = 1,
+              subsweep: Index = 0, start_s: Index = 0):
+        return records.get(recording_id).heart(session, group, sensor, subsweep, start_s)
 
     @app.get("/api/recordings/{recording_id}/timeline")
     def timeline(recording_id: str, session: Index = 0, group: Index = 0, sensor: Sensor = 1):
