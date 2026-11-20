@@ -8,16 +8,13 @@ const profileColor = "#c8deab";
 const reasons: Record<string, string> = {
   too_short: "심박수를 추정하려면 최소 5초의 기록이 필요합니다.",
   invalid_timing: "시간 기록이 어긋나 정상적인 추정이 어렵습니다.",
-  low_frame_rate:
-    "측정 속도가 초당 32프레임보다 높아야 합니다.",
+  low_frame_rate: "측정 속도가 초당 32프레임보다 높아야 합니다.",
   frame_gap: "기록 중 프레임 간격이 너무 긴 구간이 있습니다.",
   quality_flags: "기록에 신호 포화, 지연 또는 재보정이 표시되어 있습니다.",
   weak_signal:
     "흉부 움직임이나 레이더 반사의 변화가 너무 작아 심박수를 추정하기 어렵습니다.",
-  unsupported_subsweep:
-    "심박수를 추정하려면 서브스윕이 필요합니다.",
-  memory_limit:
-    "메모리가 허용 한도를 넘습니다.",
+  unsupported_subsweep: "심박수를 추정하려면 서브스윕이 필요합니다.",
+  memory_limit: "메모리가 허용 한도를 넘습니다.",
 };
 
 export function useHeartTimeline(path: string) {
