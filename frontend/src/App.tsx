@@ -443,8 +443,13 @@ export default function App() {
         <div className="footer-links">
           <a href={SOURCE}>GitHub</a>
           <a href={LICENSE_DOWNLOAD} download="a121-vitals-LICENSE.txt">
-            MIT License
+            프로젝트 라이선스 (MIT)
           </a>
+          {import.meta.env.PROD && (
+            <a href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.md`}>
+              제3자 라이선스
+            </a>
+          )}
         </div>
       </footer>
     </div>

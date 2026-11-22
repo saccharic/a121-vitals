@@ -15,12 +15,12 @@
     "format:check": "prettier --check src vite.config.ts tsconfig.json package.json index.html"
   },
   "dependencies": {
-    "plotly.js-dist-min": "4.1.1",
+    "plotly.js": "4.1.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@types/plotly.js": "^3.0.0",
+    "@types/node": "^22.20.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "6.1.1",

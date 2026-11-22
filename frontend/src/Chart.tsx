@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import Plotly from "plotly.js-dist-min";
 import type { Data, Layout } from "plotly.js";
+import Plotly from "plotly.js/lib/core";
+import heatmap from "plotly.js/lib/heatmap";
+
+Plotly.register([heatmap]);
 
 export default function Chart({
   data,

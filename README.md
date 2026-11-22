@@ -29,4 +29,8 @@ bash -n run-local.sh
 
 ## License
 
-[MIT](LICENSE). The Acconeer Exploration Tool uses [BSD-3-Clause-Clear](https://github.com/acconeer/acconeer-python-exploration/blob/master/LICENSE.md).
+The original project code, documentation, and [two bundled radar recordings](src/a121_vitals/samples/README.md) are licensed under the [MIT License](LICENSE).
+
+The Python package uses Acconeer Exploration Tool 7.18.2 as a dependency. Acconeer-authored code is licensed under [BSD-3-Clause-Clear](https://github.com/acconeer/acconeer-python-exploration/blob/v7.18.2/LICENSE.md). The upstream package includes FTDI drivers with a separate license in `acconeer/exptool/data/libft4222/LICENSE.txt`. Preserve the upstream notices when redistributing an environment that includes those packages.
+
+The browser build includes `THIRD_PARTY_NOTICES.md` with the licenses of its bundled dependencies. You can open it from the viewer footer.
