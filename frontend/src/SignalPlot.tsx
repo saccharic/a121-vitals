@@ -66,7 +66,9 @@ export default function SignalPlot({
         }
         const px = left + ((x[index] - xMin) / xSpan) * (right - left);
         const py = bottom - ((value - yMin) / ySpan) * (bottom - top);
-        if (mode !== "line" || values.length === 1) points.push([px, py]);
+        if (mode !== "line" || (!connected && values[index + 1] == null)) {
+          points.push([px, py]);
+        }
         if (mode !== "markers") {
           commands.push(
             (connected ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1),

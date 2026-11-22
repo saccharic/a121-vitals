@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { type HeartData, type HeartResult, request } from "./api";
+import {
+  type HeartData,
+  type HeartResult,
+  type Timeline,
+  request,
+} from "./api";
+import { BreathingReadout } from "./Breathing";
 import SignalPlot, { type Trace } from "./SignalPlot";
 
 const phaseColor = "#a6c9ff";
@@ -14,7 +20,7 @@ const reasons: Record<string, string> = {
   weak_signal:
     "흉부 움직임이나 레이더 반사의 변화가 너무 작아 심박수를 추정하기 어렵습니다.",
   unsupported_subsweep: "심박수를 추정하려면 서브스윕이 필요합니다.",
-  memory_limit: "메모리가 허용 한도를 넘습니다.",
+  memory_limit: "메모리 허용 한도를 넘습니다.",
 };
 
 export function useHeartTimeline(path: string) {
@@ -187,12 +193,14 @@ function Candidate({
 
 export function ChestSummary({
   data,
+  breathing,
   distances,
   timeLabel,
   frameIndex,
   pending,
 }: {
   data: HeartData | null;
+  breathing: Timeline["breathing"];
   distances: number[];
   timeLabel: string;
   frameIndex: number;
@@ -246,18 +254,26 @@ export function ChestSummary({
           <p>{pending ? "흉부 위치 계산 중" : "흉부 위치 추정 불가"}</p>
         )}
       </section>
-      <section className="plot-card heart-readout" aria-label="현재 심박수">
-        <span>현재 {timeLabel}</span>
-        <strong>
-          {bpm != null
-            ? formatRate(bpm)
-            : data
-              ? "판정 보류"
-              : pending
-                ? "계산 중"
-                : "추정 불가"}
-          {bpm != null && <small> bpm</small>}
-        </strong>
+      <section
+        className="plot-card vitals-readout"
+        aria-label="현재 심박수와 호흡수"
+      >
+        <span className="vitals-time">현재 {timeLabel}</span>
+        <div className="vitals-values">
+          <div className="vital-value">
+            <span>심박수</span>
+            <strong>
+              {formatRate(bpm)}
+              {bpm != null && <small> bpm</small>}
+            </strong>
+            {bpm == null && (
+              <span className="vital-status">
+                {data ? "판정 보류" : pending ? "계산 중" : "추정 불가"}
+              </span>
+            )}
+          </div>
+          <BreathingReadout data={breathing} frameIndex={frameIndex} />
+        </div>
       </section>
     </div>
   );

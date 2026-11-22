@@ -77,10 +77,19 @@ export type Timeline = {
   max_amplitude: number;
   breathing: {
     reason:
-      "missing_settings" | "unsupported_settings" | "invalid_timing" | null;
+      | "missing_settings"
+      | "invalid_settings"
+      | "unsupported_settings"
+      | "invalid_timing"
+      | "too_short"
+      | null;
     rates: (number | null)[];
     states: string[];
     window_s: number | null;
+    settings_source?: "recording" | "default" | null;
+    quality_warnings?: (
+      "invalid_timing" | "irregular_intervals" | keyof Flags
+    )[];
   };
 };
 
@@ -104,7 +113,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (error instanceof DOMException && error.name === "AbortError")
       throw error;
     throw new Error(
-      "로컬 서버에 연결할 수 없습니다. 터미널에서 실행 상태를 확인하십시오.",
+      "Could not connect to the local server. Make sure it is running in your terminal.",
     );
   }
   if (!response.ok) {
@@ -113,7 +122,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       response.status,
       typeof body?.detail === "string"
         ? body.detail
-        : `요청을 처리하지 못했습니다 (${response.status}). 다시 시도하십시오.`,
+        : `The request failed (HTTP ${response.status}). Please try again.`,
     );
   }
   if (response.status === 204) return undefined as T;
@@ -127,7 +136,7 @@ export async function requirePlaybackServer(signal?: AbortSignal) {
   );
   if (health?.playback_api !== 5) {
     throw new Error(
-      "이전 버전의 서버가 실행 중입니다. 기존 서버를 종료한 뒤 bash run-local.sh로 다시 실행하십시오.",
+      "An older version of the server is running. Stop it, then run bash run-local.sh again.",
     );
   }
 }

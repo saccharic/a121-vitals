@@ -252,7 +252,9 @@ class RecordingStore:
                 if progress:
                     progress("breathing")
                 for key, (results, sensor_config, metadata) in streams.items():
-                    settings = breathing_settings[1] if breathing_settings and key[2] == breathing_settings[0] else None
+                    settings = (breathing_settings[1]
+                                if breathing_settings and breathing_settings[0] in (None, key[2])
+                                else None)
                     analysis = signals[key]
                     analysis.breathing = estimate_breathing(results, sensor_config, metadata, analysis.elapsed, settings)
             except ViewerError:

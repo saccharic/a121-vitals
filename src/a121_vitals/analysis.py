@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass, field
 from importlib.metadata import version
 import math
-from typing import Any
+from typing import Any, Literal
 
 from acconeer.exptool import a121
 from acconeer.exptool.a121.algo import breathing
@@ -15,6 +16,7 @@ from .heart import HeartTrace
 
 FLAGS = ("data_saturated", "frame_delayed", "calibration_needed")
 EXPLORATION_TOOL_VERSION = version("acconeer-exptool")
+BreathingSettings = breathing.RefAppConfig | Literal["invalid_settings"]
 
 
 @dataclass
@@ -28,14 +30,20 @@ class SignalAnalysis:
     heart: list[HeartTrace | str] = field(default_factory=list)
 
 
-def load_breathing_settings(record: a121.H5Record) -> tuple[int, breathing.RefAppConfig] | None:
+def load_breathing_settings(record: a121.H5Record) -> tuple[int | None, BreathingSettings] | None:
     try:
         settings = record.get_algo_group("breathing")
-        return int(settings["ref_app_sensor_id"][()]), breathing.RefAppConfig.from_json(
-            settings["ref_app_config"].asstr()[()]
-        )
-    except (KeyError, TypeError, ValueError, OSError, OverflowError):
+    except KeyError:
         return None
+    except (AttributeError, TypeError, ValueError, OSError):
+        return None, "invalid_settings"
+
+    sensor_id = None
+    try:
+        sensor_id = int(settings["ref_app_sensor_id"][()])
+        return sensor_id, breathing.RefAppConfig.from_json(settings["ref_app_config"].asstr()[()])
+    except (AttributeError, KeyError, TypeError, ValueError, OSError, OverflowError):
+        return sensor_id, "invalid_settings"
 
 
 def prepare_signals(results: a121.StackedResults, shape: tuple[int, ...]) -> tuple[SignalAnalysis, np.ndarray]:
@@ -63,20 +71,45 @@ def estimate_breathing(
     sensor: a121.SensorConfig,
     metadata: a121.Metadata,
     elapsed: np.ndarray,
-    settings: breathing.RefAppConfig | None,
+    settings: BreathingSettings | None,
 ) -> dict[str, Any]:
     def unavailable(reason: str) -> dict[str, Any]:
-        return {"reason": reason, "rates": [], "states": [], "window_s": None}
+        return {"reason": reason, "rates": [], "states": [], "window_s": None,
+                "settings_source": None, "quality_warnings": []}
 
-    if settings is None:
-        return unavailable("missing_settings")
+    if isinstance(settings, str):
+        return unavailable(settings)
+    if len(sensor.subsweeps) != 1:
+        return unavailable("unsupported_settings")
+
+    intervals = np.diff(elapsed)
     rate = sensor.frame_rate
+    settings_source = "recording"
+    if settings is None:
+        settings_source = "default"
+        subsweep = sensor.subsweeps[0]
+        if not subsweep.enable_tx or subsweep.enable_loopback:
+            return unavailable("unsupported_settings")
+        if rate is None:
+            if not len(intervals):
+                return unavailable("too_short")
+            if not np.all(np.isfinite(intervals)) or np.any(intervals <= 0):
+                return unavailable("invalid_timing")
+            rate = 1 / float(np.median(intervals))
+            if not math.isfinite(rate):
+                return unavailable("invalid_timing")
+            # The processor needs a fixed rate. Preserve the recorded sensor configuration.
+            sensor = copy(sensor)
+            sensor.frame_rate = rate
+        settings = breathing.RefAppConfig(frame_rate=rate, sweeps_per_frame=sensor.sweeps_per_frame)
+
     config = settings.breathing_config
-    duration = config.time_series_length_s
+    if config is None or settings.presence_config is None:
+        return unavailable("invalid_settings")
     try:
+        duration = config.time_series_length_s
         supported = (
             rate is not None
-            and len(sensor.subsweeps) == 1
             and rate == settings.frame_rate
             and sensor.sweeps_per_frame == settings.sweeps_per_frame
             and 0 < config.lowest_breathing_rate < config.highest_breathing_rate < rate * 30
@@ -84,11 +117,16 @@ def estimate_breathing(
             and 0 < settings.distance_determination_duration <= 120
         )
     except (TypeError, ValueError, OverflowError):
-        supported = False
+        return unavailable("invalid_settings")
     if not supported or rate is None:
         return unavailable("unsupported_settings")
-    if np.any(np.diff(elapsed) <= 0):
-        return unavailable("invalid_timing")
+
+    quality_warnings = []
+    if not np.all(np.isfinite(intervals)) or np.any(intervals <= 0):
+        quality_warnings.append("invalid_timing")
+    if np.any(intervals > 1.5 / rate) or np.any((0 < intervals) & (intervals < 0.5 / rate)):
+        quality_warnings.append("irregular_intervals")
+    quality_warnings.extend(flag for flag in FLAGS if np.any(getattr(results, flag)))
 
     processor_config = breathing.ProcessorConfig()
     processor_config.num_distances_to_analyze = settings.num_distances_to_analyze
@@ -103,25 +141,22 @@ def estimate_breathing(
     }
     rates: list[float | None] = []
     states: list[str] = []
-    processor = None
     try:
+        processor = breathing.Processor(
+            sensor_config=sensor, processor_config=processor_config, metadata=metadata
+        )
+        # Exptool feeds every recorded frame to one processor and uses its output directly.
         for index in range(len(results)):
-            result = results[index]
-            bad_gap = index > 0 and not 0.5 <= (elapsed[index] - elapsed[index - 1]) * rate <= 1.5
-            if bad_gap or any(getattr(result, flag) for flag in FLAGS):
-                processor = None
-                rates.append(None)
-                states.append("invalid_signal")
-                continue
-            if processor is None:
-                processor = breathing.Processor(
-                    sensor_config=sensor, processor_config=processor_config, metadata=metadata
-                )
-            output = processor.process(result)
-            value = output.breathing_result.breathing_rate if output.breathing_result else None
+            output = processor.process(results[index])
+            measured = output.breathing_result
+            value = measured.breathing_rate if measured is not None else None
             valid = value is not None and math.isfinite(value)
             rates.append(float(value) if valid else None)
             states.append("estimated" if valid else states_by_name.get(output.app_state.name, "warming_up"))
-    except (AssertionError, IndexError, TypeError, ValueError, ZeroDivisionError, OverflowError):
+    except AttributeError:
+        return unavailable("invalid_settings")
+    except (a121.ValidationError, AssertionError, IndexError, TypeError, ValueError,
+            ZeroDivisionError, OverflowError):
         return unavailable("unsupported_settings")
-    return {"reason": None, "rates": rates, "states": states, "window_s": duration}
+    return {"reason": None, "rates": rates, "states": states, "window_s": duration,
+            "settings_source": settings_source, "quality_warnings": quality_warnings}

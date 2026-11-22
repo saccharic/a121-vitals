@@ -679,33 +679,49 @@ th {
   grid-template-columns: minmax(0, 1fr) minmax(94px, 26%);
   gap: 14px;
 }
-.heart-readout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+.vitals-readout {
+  display: grid;
+  align-content: center;
+  gap: 10px;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+.vitals-values {
+  display: grid;
+  gap: 8px;
+}
+.vital-value {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 64px;
 }
 .heart-legend,
 .heart-legend span {
   display: flex;
   align-items: baseline;
 }
-.heart-readout span,
+.vitals-readout span,
 .heart-step p,
 .heart-legend {
   color: var(--secondary);
 }
-.heart-readout span {
-  font-size: 13px;
+.vitals-readout span {
+  font-size: 12px;
 }
-.heart-readout strong {
-  font-size: clamp(21px, 3vw, 32px);
+.vital-value strong {
+  font-size: clamp(20px, 2.5vw, 28px);
+  line-height: 1.15;
   letter-spacing: -0.035em;
 }
-.heart-readout small,
+.vital-status {
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.vitals-readout .vital-warning {
+  color: var(--error);
+}
+.vital-value small,
 .cue-rate small,
 .heart-step strong small {
   font-size: 12px;
@@ -790,11 +806,14 @@ th {
   .chest-summary {
     gap: 6px;
   }
+  .chest-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .chest-location .plot-title {
     flex-wrap: wrap;
   }
-  .heart-readout {
-    padding: 10px 6px;
+  .vitals-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .heart-candidates .plot-card {
     padding: 10px 6px;
@@ -803,12 +822,6 @@ th {
     font-size: 14px;
   }
   .heart-candidates .plot-footer {
-    font-size: 11px;
-  }
-  .heart-readout {
-    gap: 5px;
-  }
-  .heart-readout span {
     font-size: 11px;
   }
 }

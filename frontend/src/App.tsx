@@ -72,7 +72,7 @@ function MeasurementGuide({
     <section className="viewer-widget measurement-guide" aria-label="측정 안내">
       <ol>
         <li>
-          <h2>레이더를 흉부 높이에 고정</h2>
+          <h2>레이더를 흉부 높이에 고정하기</h2>
           <p>
             레이더 센서가 흉부 정면을 향하게 두고, 센서와 흉부 사이 거리를 0.3m
             ~ 0.5m 정도로 조정해주세요.
@@ -194,7 +194,7 @@ export default function App() {
   const viewerError = useCallback((message: string) => setError(message), []);
   const playbackFailed = useCallback(() => {
     setReady(false);
-    setError("기록을 표시하지 못했습니다. 기록을 다시 열어 주십시오.");
+    setError("파일을 표시하지 못했어요. 파일을 다시 열어주세요.");
   }, []);
   const activatePending = useCallback(() => {
     if (!pending) return;
@@ -214,8 +214,7 @@ export default function App() {
     [pending, record],
   );
   const pendingFailed = useCallback(
-    () =>
-      pendingError("기록을 표시하지 못했습니다. 기록을 다시 열어 주십시오."),
+    () => pendingError("파일을 표시하지 못했어요. 파일을 다시 열어주세요."),
     [pendingError],
   );
 
@@ -263,11 +262,11 @@ export default function App() {
     if (busy || uploading.current) return;
     const file = typeof selection === "number" ? null : selection;
     if (file && !/\.h(?:5|df5)$/i.test(file.name)) {
-      setError("Acconeer A121 .h5 또는 .hdf5 기록을 선택해 주십시오.");
+      setError("Acconeer A121의 .h5 또는 .hdf5 파일을 선택해 주세요.");
       return;
     }
     if (file && file.size > 32 * 1024 * 1024) {
-      setError("파일 크기는 32 MiB 이하여야 합니다.");
+      setError("파일 크기는 32 MiB 이하여야 해요.");
       return;
     }
     uploading.current = true;
@@ -292,9 +291,7 @@ export default function App() {
         discard(record, next.id);
       }
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "기록을 열 수 없습니다.",
-      );
+      setError(error instanceof Error ? error.message : "기록을 열 수 없어요.");
     } finally {
       uploading.current = false;
       setJob(null);

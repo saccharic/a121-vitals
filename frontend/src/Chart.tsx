@@ -99,7 +99,7 @@ export default function Chart({
   return (
     <div className="chart-wrap" role="img" aria-label={label}>
       <div ref={ref} className="plot" />
-      {error && <p role="alert">위상 지도를 표시할 수 없습니다.</p>}
+      {error && <p role="alert">Could not display the phase map.</p>}
     </div>
   );
 }

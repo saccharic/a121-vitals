@@ -97,12 +97,52 @@ class WebTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         timeline = response.json()
         np.testing.assert_allclose(timeline['elapsed_s'], [0, .05, .11, .2, .21])
-        self.assertEqual(timeline['breathing']['reason'], 'missing_settings')
+        self.assertEqual(timeline['breathing']['reason'], 'unsupported_settings')
         self.assertEqual(timeline['breathing']['rates'], [])
         url = f'/api/recordings/{item.id}/heart'
         self.assertEqual(self.client.get(url, params={'subsweep': 1}).json()['reason'], 'too_short')
         self.assertEqual(self.client.get(url, params={'subsweep': 2}).status_code, 404)
         self.assertEqual(self.client.get(url, params={'start_s': -1}).status_code, 422)
+
+    def test_sparse_iq_breathing_reports_short_and_invalid_timing(self):
+        for times, reason in [([0], 'too_short'),
+                              ([0, .05, .05, .15, .2], 'invalid_timing')]:
+            with self.subTest(reason=reason):
+                path = self.path.with_name(f'{reason}.h5')
+                write_recording(path, [(a121.SensorConfig(sweeps_per_frame=8), len(times))])
+                with h5py.File(path, 'r+') as record:
+                    ticks = json.loads(record['server_info'][()])['ticks_per_second']
+                    record['sessions/session_0/group_0/entry_0/result/tick'][:] = np.rint(
+                        np.array(times) * ticks
+                    )
+                item = self.store.add(path, path.name)
+                timeline = self.client.get(f'/api/recordings/{item.id}/timeline').json()
+                self.assertEqual(timeline['breathing']['reason'], reason)
+                self.assertEqual(timeline['breathing']['rates'], [])
+
+    def test_incomplete_breathing_settings_allow_signal_playback(self):
+        sample = self.client.get('/api/examples/demo.h5')
+        for field in ('breathing_config', 'presence_config', 'ref_app_config'):
+            with self.subTest(field=field):
+                recording = io.BytesIO(sample.content)
+                with h5py.File(recording, 'r+') as file:
+                    algo = file['algo']
+                    if field == 'ref_app_config':
+                        del algo[field]
+                    else:
+                        config = json.loads(algo['ref_app_config'].asstr()[()])
+                        config[field] = None
+                        algo['ref_app_config'][()] = json.dumps(config)
+                response = self.client.post(
+                    '/api/recordings?filename=incomplete.h5', content=recording.getvalue()
+                )
+                self.assertEqual(response.status_code, 201, response.text)
+                url = f'/api/recordings/{response.json()["id"]}'
+                timeline = self.client.get(url + '/timeline').json()
+                self.assertEqual(timeline['breathing']['reason'], 'invalid_settings')
+                self.assertEqual(timeline['breathing']['rates'], [])
+                self.assertEqual(len(timeline['elapsed_s']), 600)
+                self.assertEqual(self.client.get(url + '/window?stop=1').status_code, 200)
 
     def test_heart_timeline_matches_all_sample_frames(self):
         sample = self.client.post('/api/examples/sample').json()
@@ -194,6 +234,8 @@ class WebTests(unittest.TestCase):
         self.assertEqual(response.json()['source'], 'synthetic')
         self.assertEqual(response.json()['summary']['sessions'][0]['streams'][0]['num_frames'], 600)
         timeline = self.client.get(f"/api/recordings/{response.json()['id']}/timeline").json()
+        self.assertEqual(timeline['breathing']['settings_source'], 'recording')
+        self.assertEqual(timeline['breathing']['window_s'], 15.0)
         rates = timeline['breathing']['rates']
         self.assertEqual(len(rates), 600)
         self.assertIsNone(rates[0])
@@ -204,6 +246,26 @@ class WebTests(unittest.TestCase):
         self.assertEqual(imported.status_code, 201, imported.text)
         imported_timeline = self.client.get(f"/api/recordings/{imported.json()['id']}/timeline").json()
         self.assertEqual(imported_timeline['breathing']['rates'], rates)
+        self.assertEqual(imported_timeline['breathing']['quality_warnings'], [])
+
+        # Exptool still processes these frames using the configured frame rate.
+        marked = io.BytesIO(sample.content)
+        with h5py.File(marked, 'r+') as file:
+            result = file['sessions/session_0/group_0/entry_0/result']
+            ticks_per_second = json.loads(file['server_info'][()])['ticks_per_second']
+            result['tick'][450:] += ticks_per_second
+            result['tick'][451] = result['tick'][450]
+            for flag in ('data_saturated', 'frame_delayed', 'calibration_needed'):
+                result[flag][450] = True
+        marked_response = self.client.post('/api/recordings?filename=marked-demo.h5', content=marked.getvalue())
+        self.assertEqual(marked_response.status_code, 201, marked_response.text)
+        marked_timeline = self.client.get(f"/api/recordings/{marked_response.json()['id']}/timeline").json()
+        self.assertEqual(marked_timeline['breathing'], {
+            **imported_timeline['breathing'],
+            'quality_warnings': ['invalid_timing', 'irregular_intervals', 'data_saturated',
+                                 'frame_delayed', 'calibration_needed'],
+        })
+
         directory = self.path.parent / 'web'
         directory.mkdir()
         (directory / 'index.html').write_text('<html><body>Viewer</body></html>')
@@ -238,7 +300,15 @@ class WebTests(unittest.TestCase):
                 record = f"/api/recordings/{sample['id']}"
                 timeline = self.client.get(f'{record}/timeline').json()
                 self.assertEqual(len(timeline['elapsed_s']), frame_count)
-                self.assertEqual(timeline['breathing']['reason'], 'missing_settings')
+                breathing = timeline['breathing']
+                self.assertIsNone(sample['summary']['sessions'][0]['streams'][0]['configured_frame_rate_hz'])
+                self.assertIsNone(breathing['reason'])
+                self.assertEqual(breathing['settings_source'], 'default')
+                self.assertEqual(breathing['window_s'], 20.0)
+                self.assertEqual(len(breathing['rates']), frame_count)
+                self.assertEqual(len(breathing['states']), frame_count)
+                self.assertIsNone(breathing['rates'][0])
+                self.assertTrue(any(rate is not None for rate in breathing['rates']))
                 frame = self.client.get(f'{record}/window?stop=1').json()
                 self.assertEqual(len(frame['phase'][0]), 40)
                 self.assertEqual(len(frame['mean_amplitude'][0]), 40)

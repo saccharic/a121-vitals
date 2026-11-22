@@ -16,6 +16,8 @@ The launcher installs dependencies on the first run and opens the viewer at [127
 
 Open a bundled sample, or select or drop an A121 `.h5` or `.hdf5` recording up to 32 MiB. Heart-rate estimation requires at least 5 seconds of data and a median frame rate above 32 fps.
 
+Breathing playback shows Acconeer's per-frame processor output using the saved Breathing settings. Compatible Sparse IQ recordings without those settings use Acconeer's defaults and the recorded sensor frame rate, or a rate derived from timestamps if needed.
+
 ## Development checks
 
 Run the [CI checks](.github/workflows/check.yml) locally with `uv` and `npm`.

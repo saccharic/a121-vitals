@@ -7,6 +7,7 @@ import {
   query,
   request,
 } from "./api";
+import { BreathingTrend } from "./Breathing";
 import {
   CandidateComparison,
   ChestSummary,
@@ -438,13 +439,12 @@ function Player({
 
         {!reliableTime && (
           <p className="quality-note">
-            프레임 시간이 역행하거나 겹칩니다. 시간 막대로 프레임을 직접 확인할
-            수 있습니다.
+            프레임 시간이 겹치거나 순서가 뒤바뀌었어요.
           </p>
         )}
         {loadError && (
           <p className="quality-note">
-            재생 구간을 불러오지 못했습니다.{" "}
+            재생 구간을 불러오지 못했어요.{" "}
             <button
               className="text-link"
               onClick={() => {
@@ -518,6 +518,7 @@ function Player({
 
         <ChestSummary
           data={heartData}
+          breathing={timeline.breathing}
           pending={!heart.result && !heart.error}
           distances={distances}
           frameIndex={frameIndex}
@@ -535,6 +536,15 @@ function Player({
         duration={reliableTime ? duration : 0}
         seek={seek}
       />
+      {reliableTime && (
+        <BreathingTrend
+          data={timeline.breathing}
+          times={timeline.elapsed_s}
+          now={now}
+          duration={duration}
+          seek={seek}
+        />
+      )}
 
       <details
         className="viewer-widget details-widget"
