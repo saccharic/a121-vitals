@@ -6,8 +6,8 @@ build/
 dist/
 .DS_Store
 *.h5
-!/src/a121_vitals/samples/breath record 1119 1322.h5
-!/src/a121_vitals/samples/noBreath 1109 data.h5
+!/src/a121_vitals/samples/sample-02-2026-11-19.h5
+!/src/a121_vitals/samples/sample-01-2026-11-09.h5
 *.hdf5
 node_modules/
 *.tsbuildinfo

@@ -2,13 +2,13 @@
 
 Copyright (c) 2026 Junwoo Park (saccharic)
 
-Junwoo Park collected these Acconeer A121 Sparse IQ recordings while measuring his own heartbeat with radar.
+Junwoo Park recorded his own heartbeat with an Acconeer A121 in Sparse IQ mode.
 
 | File | Recording date |
 | --- | --- |
-| `noBreath 1109 data.h5` | 2026-11-09 |
-| `breath record 1119 1322.h5` | 2026-11-19 |
+| `sample-01-2026-11-09.h5` | 2026-11-09 |
+| `sample-02-2026-11-19.h5` | 2026-11-19 |
 
-The bundled copies retain the recorded measurements and replace the serial port path in `client_info` with `redacted`.
+The bundled copies replace the serial port path in `client_info` with `redacted`. The measurements are unchanged.
 
-Both recordings are licensed under the MIT License. The full terms are in the repository's root `LICENSE` and in the Python distribution's copy of that file. Retain the copyright and license notices when redistributing the recordings.
+Both recordings use the MIT License included as `LICENSE` at the repository root and in the Python distribution.

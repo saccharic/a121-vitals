@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { type Timeline } from "./api";
+import { type Timeline } from "../api";
 import SignalPlot, { type Trace } from "./SignalPlot";
 
 type BreathingData = Timeline["breathing"];

@@ -23,8 +23,8 @@ Index = Annotated[int, Query(ge=0)]
 Sensor = Annotated[int, Query(ge=1)]
 SAMPLE_DIR = Path(__file__).with_name("samples")
 SAMPLE_PATHS = {
-    1: SAMPLE_DIR / "noBreath 1109 data.h5",
-    2: SAMPLE_DIR / "breath record 1119 1322.h5",
+    1: SAMPLE_DIR / "sample-01-2026-11-09.h5",
+    2: SAMPLE_DIR / "sample-02-2026-11-19.h5",
 }
 
 

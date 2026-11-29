@@ -14,7 +14,7 @@ import {
   request,
   requirePlaybackServer,
 } from "./api";
-import Playback from "./Playback";
+import Playback from "./playback/Playback";
 
 const SOURCE = "https://github.com/saccharic/a121-vitals";
 const LICENSE_DOWNLOAD = `data:text/plain;charset=utf-8,${encodeURIComponent(licenseText)}`;
@@ -219,8 +219,8 @@ export default function App() {
   );
 
   useEffect(() => {
-    // A fresh page starts at the guide, so release its temporary upload on exit.
     function releaseUploads(event: PageTransitionEvent) {
+      // Keep uploads available when the browser caches this page.
       if (event.persisted) return;
       for (const entry of [active, pending]) {
         if (entry?.record.source === "upload") {

@@ -1,16 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  type HeartData,
-  type HeartResult,
-  type Timeline,
-  request,
-} from "./api";
-import { BreathingReadout } from "./Breathing";
+import { useMemo } from "react";
+import type { HeartData } from "../api";
+import { formatNumber } from "./signalMetrics";
 import SignalPlot, { type Trace } from "./SignalPlot";
 
 const phaseColor = "#a6c9ff";
 const envelopeColor = "#f6b994";
-const profileColor = "#c8deab";
 const reasons: Record<string, string> = {
   too_short: "심박수를 추정하려면 최소 5초의 기록이 필요합니다.",
   invalid_timing: "시간 기록이 어긋나 정상적인 추정이 어렵습니다.",
@@ -22,36 +16,6 @@ const reasons: Record<string, string> = {
   unsupported_subsweep: "심박수를 추정하려면 서브스윕이 필요합니다.",
   memory_limit: "메모리 허용 한도를 넘습니다.",
 };
-
-export function useHeartTimeline(path: string) {
-  const [reply, setReply] = useState<{
-    path: string;
-    result?: HeartResult;
-    error?: string;
-  }>();
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    request<HeartResult>(path, { signal: controller.signal })
-      .then((result) => {
-        if (!controller.signal.aborted) setReply({ path, result });
-      })
-      .catch((error: Error) => {
-        if (!controller.signal.aborted)
-          setReply({ path, error: error.message });
-      });
-    return () => controller.abort();
-  }, [path, attempt]);
-  const current = reply?.path === path ? reply : undefined;
-  return {
-    result: current?.result,
-    error: current?.error,
-    retry: () => {
-      setReply(undefined);
-      setAttempt((a) => a + 1);
-    },
-  };
-}
 
 function limits(values: number[]): [number, number] {
   let low = Infinity,
@@ -65,12 +29,7 @@ function limits(values: number[]): [number, number] {
   return [low - pad, high + pad];
 }
 
-function formatRate(value: number | null | undefined) {
-  return value == null ? "—" : value.toFixed(1);
-}
-
-// Reduce only the drawing. Keep the full per-frame tracks for the playhead.
-// A bucket containing withheld points always breaks that series' line.
+// Keep gaps visible when downsampling the chart.
 function trendPlot(times: number[], data: HeartData) {
   const series = [data.phase_bpm, data.envelope_bpm];
   const stride = Math.ceil(times.length / 1800);
@@ -151,7 +110,6 @@ function Candidate({
   const a = kind === "A";
   const values = a ? data.phase : data.envelope;
   const rate = (a ? data.phase_bpm : data.envelope_bpm)[frameIndex];
-  // This moving close-up is for viewing the waveform; it never sets the estimator's clock.
   const from = Math.max(0, now - 3),
     to = Math.min(duration, now + 3);
   const first = Math.max(0, Math.floor(from / data.wave_dt_s));
@@ -171,7 +129,7 @@ function Candidate({
     >
       <h4>후보 {kind}</h4>
       <div className="cue-rate">
-        {formatRate(rate)} <small>bpm</small>
+        {formatNumber(rate, 1)} <small>bpm</small>
       </div>
       <SignalPlot
         label={`후보 ${kind}의 현재 시각 주변 파형`}
@@ -188,94 +146,6 @@ function Candidate({
         <span>시간 (초)</span>
       </div>
     </section>
-  );
-}
-
-export function ChestSummary({
-  data,
-  breathing,
-  distances,
-  timeLabel,
-  frameIndex,
-  pending,
-}: {
-  data: HeartData | null;
-  breathing: Timeline["breathing"];
-  distances: number[];
-  timeLabel: string;
-  frameIndex: number;
-  pending: boolean;
-}) {
-  const profile = useMemo(() => {
-    if (!data) return [];
-    const neighbors = new Set(data.neighbors);
-    return [
-      { values: data.profile, color: profileColor },
-      {
-        values: data.profile.map((v, i) => (neighbors.has(i) ? v : null)),
-        color: "#f5f5f7",
-        mode: "markers" as const,
-      },
-    ];
-  }, [data]);
-  const profileRange = useMemo<[number, number]>(
-    () => [0, (data?.profile.reduce((m, v) => Math.max(m, v), 1) ?? 1) * 1.05],
-    [data],
-  );
-  const bpm = data?.bpm[frameIndex];
-  return (
-    <div className="chest-summary">
-      <section className="plot-card heart-step chest-location">
-        <div className="plot-title">
-          <h4>흉부 추정 위치</h4>
-          {data && (
-            <strong>
-              {distances[data.center].toFixed(2)} <small>m</small>
-            </strong>
-          )}
-        </div>
-        {data ? (
-          <>
-            <SignalPlot
-              label="거리별 반사 세기와 추정 흉부 위치"
-              x={distances}
-              traces={profile}
-              xDomain={[distances[0], distances[distances.length - 1]]}
-              yDomain={profileRange}
-              cursor={distances[data.center]}
-              height={134}
-            />
-            <div className="plot-footer">
-              <span>반사 세기 중앙값</span>
-              <span>거리 (m)</span>
-            </div>
-          </>
-        ) : (
-          <p>{pending ? "흉부 위치 계산 중" : "흉부 위치 추정 불가"}</p>
-        )}
-      </section>
-      <section
-        className="plot-card vitals-readout"
-        aria-label="현재 심박수와 호흡수"
-      >
-        <span className="vitals-time">현재 {timeLabel}</span>
-        <div className="vitals-values">
-          <div className="vital-value">
-            <span>심박수</span>
-            <strong>
-              {formatRate(bpm)}
-              {bpm != null && <small> bpm</small>}
-            </strong>
-            {bpm == null && (
-              <span className="vital-status">
-                {data ? "판정 보류" : pending ? "계산 중" : "추정 불가"}
-              </span>
-            )}
-          </div>
-          <BreathingReadout data={breathing} frameIndex={frameIndex} />
-        </div>
-      </section>
-    </div>
   );
 }
 

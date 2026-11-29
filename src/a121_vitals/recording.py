@@ -1,8 +1,4 @@
-"""Describe official Record objects; the analysis engine can use them directly.
-
-This module does not implement an HDF5 parser or replace Acconeer's data model.
-Its summaries are for inspection, not inputs to signal-processing algorithms.
-"""
+"""Summarize and validate Acconeer A121 recordings."""
 
 from __future__ import annotations
 
@@ -14,12 +10,7 @@ from acconeer.exptool import a121
 
 
 def summarize_record(record: a121.Record) -> dict[str, Any]:
-    """Inspect every session/group/sensor, without retaining the complete IQ array.
-
-    The caller owns the record and must keep a persistent record open while this
-    runs. Reading every frame checks readability and shape; no frame is removed,
-    averaged, filtered, or reordered. Timestamp issues are reported, not repaired.
-    """
+    """Validate frames and summarize each stream. Keep file-backed records open."""
     summary: dict[str, Any] = {
         "recording_uuid": record.uuid,
         "recorded_at": record.timestamp,

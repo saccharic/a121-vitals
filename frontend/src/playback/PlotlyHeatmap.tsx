@@ -5,7 +5,7 @@ import heatmap from "plotly.js/lib/heatmap";
 
 Plotly.register([heatmap]);
 
-export default function Chart({
+export default function PlotlyHeatmap({
   data,
   layout,
   label,

@@ -40,20 +40,6 @@ export type Recording = {
     }[];
   };
 };
-export type Frame = {
-  frame_index: number;
-  sweep_index: number;
-  tick: number;
-  tick_time_s: number;
-  elapsed_s: number;
-  temperature_c: number;
-  flags: Flags;
-  distance_m: number[];
-  i: number[];
-  q: number[];
-  phase: number[];
-  amplitude: number[];
-};
 export type Window = {
   start: number;
   stop: number;

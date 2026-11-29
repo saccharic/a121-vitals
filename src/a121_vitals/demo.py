@@ -1,5 +1,6 @@
-"""Generate an explicitly synthetic example through an official H5 recording."""
+"""Generate a synthetic A121 demo recording."""
 
+import json
 from pathlib import Path
 
 import h5py
@@ -9,7 +10,6 @@ from acconeer.exptool.a121.algo import breathing
 
 
 def write_demo(path: Path) -> None:
-    """No hardware or personal recording is used. Values are deterministic."""
     config = a121.SensorConfig(
         start_point=120, step_length=6, num_points=48, sweeps_per_frame=16,
         frame_rate=20, sweep_rate=3200,
@@ -32,8 +32,7 @@ def write_demo(path: Path) -> None:
     finally:
         client.close()
 
-    # The SDK creates the file structure. Replace only this generated example's
-    # measurement datasets; user recordings are never opened for writing.
+    # Keep the SDK's recording layout and replace the mock measurements.
     count = 600
     t = np.arange(count)[:, None, None] / 20
     sweep = np.arange(16)[None, :, None] / 3200
@@ -48,7 +47,6 @@ def write_demo(path: Path) -> None:
         frame = np.empty(signal.shape, dtype=result["frame"].dtype)
         frame["real"] = np.rint(signal.real).astype(np.int16)
         frame["imag"] = np.rint(signal.imag).astype(np.int16)
-        import json
         ticks_per_second = json.loads(file["server_info"][()])["ticks_per_second"]
         values = {
             "frame": frame,

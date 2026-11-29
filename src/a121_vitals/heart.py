@@ -56,15 +56,13 @@ def spectrum(values, rate):
 
 
 def rolling_rates(phase, envelope, frame_times, rate):
-    """Center a tapered Fourier estimate on each time sample, including both edges."""
-    # Both cues were already band-limited to 2.5 Hz. Limit the work at higher
-    # sensor rates, then map the estimates back to the recorded frame clock.
+    """Estimate both heart-rate candidates in centered, tapered windows."""
+    # Both cues are already band-limited to 2.5 Hz before downsampling.
     stride = max(1, math.ceil(rate / 64))
     work_rate = rate / stride
     cues = np.column_stack((phase[::stride], envelope[::stride]))
     radius = round(WINDOW_S / 2 * work_rate)
     weights = np.hanning(2 * radius + 1)
-    # Zero outside the recording contributes no observations to the local spectrum.
     padded = np.pad(cues, ((radius, radius), (0, 0)))
     moving = np.lib.stride_tricks.sliding_window_view(padded, len(weights), axis=0)
     frequencies = np.linspace(*HEART_HZ, 205)  # 0.5 bpm spacing
@@ -84,7 +82,7 @@ def rolling_rates(phase, envelope, frame_times, rate):
         peaks[start:start + len(block)] = np.where(peak > (weights.sum() * 1e-9) ** 2,
                                                     fitted, np.nan)[:, :, 0]
 
-    # Choose an actual analyzed time. Never interpolate over a withheld reading.
+    # Use the nearest estimate to preserve withheld readings.
     nearest = np.rint(frame_times * work_rate).astype(int).clip(0, len(peaks) - 1)
     candidates = peaks[nearest]
     agree = np.abs(candidates[:, 0] - candidates[:, 1]) <= AGREEMENT_BPM
@@ -111,8 +109,7 @@ class HeartTrace:
     breathing_motion: np.ndarray
 
     def timeline(self) -> dict:
-        # The two waveforms and the low-frequency chest motion are display-only.
-        # The per-frame rates are always returned at the recorded frame cadence.
+        # Downsample only the display waveforms. Rates stay at the recorded cadence.
         stride = max(1, math.ceil(self.rate / 32))
         return {
             "reason": None, "center": self.center, "neighbors": self.neighbors,
@@ -141,8 +138,7 @@ class HeartTrace:
                 state = "accepted"
                 reported = (phase_bpm + envelope_bpm) / 2
 
-        # Bound plotting payloads separately from the full-resolution inference.
-        # Peak bins are retained even when a very dense spectrum needs decimation.
+        # Decimate the plotted spectrum while retaining both peak bins.
         spectral_stride = max(1, math.ceil(len(frequencies) / 600))
         indices = np.unique(np.r_[np.arange(0, len(frequencies), spectral_stride),
                                   np.argmax(power, axis=0), len(frequencies) - 1])

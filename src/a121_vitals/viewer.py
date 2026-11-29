@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib.metadata import version
 import json
 import math
 from pathlib import Path
@@ -16,9 +17,12 @@ from acconeer.exptool import a121
 import h5py
 import numpy as np
 
-from .analysis import EXPLORATION_TOOL_VERSION, FLAGS, SignalAnalysis, estimate_breathing, load_breathing_settings, prepare_signals
+from .analysis import FLAGS, SignalAnalysis, prepare_signals
+from .breathing import estimate_breathing, load_breathing_settings
 from .heart import prepare_heart
 from .recording import summarize_record
+
+EXPLORATION_TOOL_VERSION = version("acconeer-exptool")
 
 MIB = 1024 * 1024
 MAX_UPLOAD_BYTES = 32 * MIB
@@ -35,10 +39,7 @@ class ViewerError(Exception):
 
 
 def check_container(file: h5py.File, limit: int) -> None:
-    """Bound HDF5 expansion and reject references outside the uploaded file.
-
-    This is a generic container check. Acconeer alone interprets its schema.
-    """
+    """Limit decoded HDF5 size and require a self-contained file."""
     total = 0
     seen: set[int] = set()
     pending = [file]
@@ -52,8 +53,7 @@ def check_container(file: h5py.File, limit: int) -> None:
             link = group.get(name, getlink=True)
             if isinstance(link, h5py.ExternalLink):
                 raise ViewerError("Linked HDF5 files are not supported. Upload a self-contained recording.")
-            # The official recorder uses internal soft links for legacy paths.
-            # Their targets are checked through their actual paths below.
+            # Acconeer writes soft links for legacy paths. Visit targets by hard link.
             if isinstance(link, h5py.SoftLink):
                 continue
             obj = group[name]
@@ -105,8 +105,7 @@ class Recording:
         if frame_index >= len(results) or sweep_index >= config.sweeps_per_frame:
             raise ViewerError("Frame or sweep index is outside this recording.")
         result = results[frame_index]
-        # Index the SDK's stacked results BEFORE conversion, so a single-frame
-        # request does not decode the entire recording into complex arrays.
+        # Index first to avoid converting every frame to complex IQ.
         iq = result.frame[sweep_index, selected]
         analysis = self.signals[session, group, sensor]
         return {
@@ -214,7 +213,7 @@ class RecordingStore:
                         summary = summarize_record(record)
                         if not any(stream["num_frames"] for s in summary["sessions"] for stream in s["streams"]):
                             raise ViewerError("This recording contains no frames.")
-                        # Validate JSON before adding an unusable recording to the cache.
+                        # Reject non-finite metadata before caching the API response data.
                         json.dumps(summary, allow_nan=False)
                 if progress:
                     progress("signals")

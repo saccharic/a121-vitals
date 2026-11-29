@@ -16,7 +16,7 @@ import numpy as np
 
 from a121_vitals.viewer import RecordingStore
 from a121_vitals.web import SAMPLE_PATHS, create_app
-from test_recording import write_recording
+from tests.recording_factory import write_recording
 
 
 class WebTests(unittest.TestCase):
@@ -248,7 +248,6 @@ class WebTests(unittest.TestCase):
         self.assertEqual(imported_timeline['breathing']['rates'], rates)
         self.assertEqual(imported_timeline['breathing']['quality_warnings'], [])
 
-        # Exptool still processes these frames using the configured frame rate.
         marked = io.BytesIO(sample.content)
         with h5py.File(marked, 'r+') as file:
             result = file['sessions/session_0/group_0/entry_0/result']
@@ -281,8 +280,8 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/examples/sample/3').status_code, 404)
         samples = {}
         for number, name, date, frame_count in [
-            (1, 'noBreath 1109 data.h5', '2026-11-09', 1540),
-            (2, 'breath record 1119 1322.h5', '2026-11-19', 1271),
+            (1, 'sample-01-2026-11-09.h5', '2026-11-09', 1540),
+            (2, 'sample-02-2026-11-19.h5', '2026-11-19', 1271),
         ]:
             with self.subTest(number=number):
                 with h5py.File(SAMPLE_PATHS[number], 'r') as sample_file:

@@ -15,20 +15,7 @@ from acconeer.exptool import a121
 from a121_vitals.__main__ import main
 from a121_vitals.recording import summarize_record
 
-
-def write_recording(path, sessions):
-    client = a121.Client.open(mock=True)
-    recorder = a121.H5Recorder(path, client)
-    try:
-        for config, frame_count in sessions:
-            client.setup_session(config)
-            client.start_session()
-            for _ in range(frame_count):
-                client.get_next()
-            client.stop_session()
-    finally:
-        recorder.close()
-        client.close()
+from tests.recording_factory import write_recording
 
 
 class RecordingTests(unittest.TestCase):
@@ -38,7 +25,6 @@ class RecordingTests(unittest.TestCase):
         self.path = Path(self.directory.name) / "합성 기록.h5"
         config = a121.SensorConfig(sweeps_per_frame=2, start_point=80, num_points=3, step_length=2)
         write_recording(self.path, [(config, 3)])
-        # Replace only synthetic measurements, giving independent expected values.
         with h5py.File(self.path, "r+") as file:
             result = file["sessions/session_0/group_0/entry_0/result"]
             frame = result["frame"][:]
@@ -69,7 +55,6 @@ class RecordingTests(unittest.TestCase):
         self.assertEqual(stream["temperature_min_c"], 24)
         self.assertEqual(stream["temperature_max_c"], 26)
         self.assertEqual(stream["warnings"], [])
-        # The same inspector accepts the official in-memory Record as well.
         self.assertEqual(summarize_record(a121.load_record(self.path)), summary)
 
     def test_flags_and_bad_timestamps_are_reported_without_repair(self):
