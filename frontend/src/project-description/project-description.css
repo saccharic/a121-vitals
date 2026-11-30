@@ -371,6 +371,34 @@
 .project-description tbody tr:last-child > * {
   border-bottom-color: #b9c1cd;
 }
+.project-description .hardware-specs {
+  --paper-rule: var(--line);
+  margin-block-start: 1.25rem;
+  border: 1px solid var(--line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: clamp(0.875rem, 1.5vw, 1rem);
+}
+.project-description .hardware-specs :is(th, td) {
+  padding: 10px clamp(10px, 1.4vw, 16px);
+}
+.project-description .hardware-specs tr > :first-child {
+  inline-size: 54%;
+}
+.project-description .hardware-specs thead th {
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.project-description .hardware-specs tbody th {
+  font-weight: 400;
+}
+.project-description .hardware-specs tbody tr:last-child > * {
+  border-bottom: 0;
+}
 .project-description .num {
   text-align: right;
   white-space: nowrap;

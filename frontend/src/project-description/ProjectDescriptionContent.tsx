@@ -76,6 +76,16 @@ const REFERENCES = [
     ),
     doi: "10.1038/s41597-020-0390-1",
   },
+  {
+    citation:
+      "Acconeer AB, “A121 Pulsed Coherent Radar (PCR),” Datasheet, ver. 1.8, Feb. 2025",
+    href: "https://developer.acconeer.com/download/a121-datasheet/",
+  },
+  {
+    citation:
+      "Acconeer AB, “Measurement range,” Acconeer Docs. Accessed: Nov. 30, 2026",
+    href: "https://docs.acconeer.com/en/latest/radar_data_and_control/a121/measurement_range.html",
+  },
 ];
 
 export default function ProjectDescriptionContent() {
@@ -88,8 +98,9 @@ export default function ProjectDescriptionContent() {
         <div className="story-copy">
           <h2 id="observation-title">비접촉 방식의 심박수 측정</h2>
           <p>
-            심장이 뛸 때마다 흉부 표면이 미세하게 움직입니다. 레이더로 이
-            움직임을 감지해 심박수를 추정합니다.
+            사람의 심장은 한 번 뛸 때마다, 흉부 표면에 움직임을 만들어 냅니다.
+            이러한 움직임을 레이더를 활용해 비접촉 방식으로 포착할 수 있는데,
+            포착한 신호를 바탕으로 심박수를 측정할 수 있습니다.
           </p>
         </div>
         <SignalPreview />
@@ -102,9 +113,51 @@ export default function ProjectDescriptionContent() {
         <div className="story-copy">
           <h2 id="hardware-title">Acconeer XM125 A121</h2>
           <p>
-            측정에 사용한 XE125 평가 보드에는 XM125 모듈이 장착되어 있습니다.
-            XM125는 60 GHz 대역의 펄스 코히런트 레이더 센서인 A121을 사용합니다.
+            이 프로젝트에서 다루는 XE125 평가 보드에는 XM125 모듈이 장착되어
+            있습니다. XM125 모듈은 60 GHz 대역의 펄스 코히런트 레이더 센서인
+            A121을 사용합니다.
           </p>
+          <p>
+            Acconeer A121은 60 GHz 대역의 전자기파를 이용하여 물체까지의 거리와
+            미세한 움직임을 측정할 수 있는 초소형 레이더(Radar) 센서입니다.
+            물체에서 반사되어 돌아오는 전자기파의 진폭(Amplitude)과
+            위상(Phase)을 측정하여 물체의 존재 여부를 파악하고, 호흡과 심박으로
+            발생하는 아주 미세한 움직임까지 포착할 수 있습니다.
+          </p>
+          <table
+            className="hardware-specs"
+            lang="en"
+            aria-label="A121 specifications"
+          >
+            <thead>
+              <tr>
+                <th scope="col">Parameter</th>
+                <th scope="col">Specification</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Operating frequency range</th>
+                <td>57–64 GHz</td>
+              </tr>
+              <tr>
+                <th scope="row">Carrier wavelength</th>
+                <td>Approx. 5 mm at 60.5 GHz</td>
+              </tr>
+              <tr>
+                <th scope="row">Minimum range sampling interval</th>
+                <td>Approx. 2.5 mm</td>
+              </tr>
+              <tr>
+                <th scope="row">Sensor dimensions</th>
+                <td>5.5 × 5.2 × 0.88 mm</td>
+              </tr>
+              <tr>
+                <th scope="row">Output format</th>
+                <td>Sparse IQ</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
         <RadarSetupFigure />
       </section>
@@ -116,8 +169,9 @@ export default function ProjectDescriptionContent() {
             <RoundTripFigure />
             <div className="story-copy">
               <p>
-                레이더 신호가 흉부 표면에서 반사되어 돌아옵니다. 흉부가
-                레이더에서 0.3 mm 멀어지면 신호의 왕복 경로는 0.6 mm 길어집니다.
+                레이더에서 송신된 전자기파가 흉부 표면에 닿은 뒤 반사되어 다시
+                레이더로 돌아갑니다. 흉부 표면이 레이더로부터 0.3mm 멀어졌다고
+                가정하면, 왕복 총 0.6mm의 차이가 발생합니다.
               </p>
             </div>
           </div>
@@ -125,9 +179,11 @@ export default function ProjectDescriptionContent() {
             <PhaseChangeFigure />
             <div className="story-copy">
               <p>
-                A121에서는 이 거리 변화가 반사 신호의 위상을 약 44도 바꿉니다.
-                흉부가 있는 거리의 위상을 연속해서 읽으면 미세한 움직임을 추적할
-                수 있습니다.
+                A121에서는 이 정도의 거리 변화만으로도 반사된 전자기파의 위상이
+                약 44도 정도 바뀝니다. 따라서 A121로 같은 거리 지점, 즉 흉부가
+                위치한 지점을 계속해서 측정하면, 위상의 변화를 감지하여 심장의
+                박동으로부터 만들어지는 흉부 표면의 미세한 움직임을 포착할 수
+                있습니다.
               </p>
             </div>
           </div>
@@ -139,13 +195,18 @@ export default function ProjectDescriptionContent() {
         <SparseIqFigure />
         <div className="story-copy figure-copy paired-copy">
           <p>
-            한 스윕은 여러 거리 지점에서 얻은 반사 신호를 담습니다. 스윕을
-            모으면 한 프레임이 됩니다. 위 그림은 40개 거리 지점을 측정한 스윕
-            32개로 구성된 프레임입니다.
+            A121는 사전 설정된 범위 안에서 일정 간격으로 거리 지점을 지정하고,
+            각 거리 지점에서의 반사 신호를 저장합니다. 한 번 신호를 송신하고,
+            수신하여 얻은 거리 지점별 측정값의 모음을 스윕(Sweep)이라고 합니다.
+            이 스윕의 모음이 다시 하나의 프레임(Frame)이 됩니다. 위 그림의
+            프레임에는 40개 거리 지점을 측정한 스윕이 32개 들어있음을 확인할 수
+            있습니다.
           </p>
           <p>
-            각 거리의 반사 신호는 두 정수 I와 Q로 저장됩니다. 이 값으로 반사
-            신호의 진폭과 위상을 계산합니다.
+            각 거리에서 얻은 반사 신호는 I와 Q라는 두 값으로 나누어 저장합니다.
+            거리 지점 별 I, Q 정수쌍을 바탕으로 해당 지점에서의 진폭과 위상을
+            계산할 수 있습니다. 그리고 이를 하나의 그래프로 모으면, 어느
+            거리에서 위상의 변화 정도가 컸는지, 안정되었는지 확인할 수 있습니다.
           </p>
         </div>
       </section>
@@ -155,9 +216,11 @@ export default function ProjectDescriptionContent() {
         <div className="story-row method-story">
           <div className="story-copy">
             <p>
-              프레임마다 같은 거리에서 얻은 I와 Q를 각각 평균한 뒤 진폭과 위상을
-              구합니다. 전체 기록에서 진폭의 중앙값이 가장 큰 거리 지점을 흉부
-              위치로 추정합니다.
+              한 프레임 안에서 같은 거리 지점을 측정한 스윕들의 I 값과 Q 값을
+              각각 평균하면, 거리 지점마다 하나의 진폭과 위상을 구할 수
+              있습니다. 각 프레임에서 이 과정을 반복한 뒤, 거리 지점별로 진폭의
+              중앙값을 구합니다. 이 값이 가장 큰 지점을 흉부의 위치로
+              추정합니다.
             </p>
             <p>
               심박수 후보 A는 흉부 위치에서 얻은 반사 신호의 위상을 이용합니다.
@@ -166,17 +229,18 @@ export default function ProjectDescriptionContent() {
               심박에 해당하는 속도로 반복되는 변화를 남깁니다.
             </p>
             <p>
-              심박수 후보 B는 반사 신호 진폭의 빠른 변화(4~16 Hz)를 이용합니다.
-              이 떨림의 크기가 시간에 따라 달라지는 모양을 포락선이라고 합니다.
-              흉부와 주변 거리 지점의 포락선을 구해 크기를 정규화한 뒤
-              평균합니다.
+              심박수 후보 B는 반사 신호의 진폭을 이용합니다. 진폭이 빠르게
+              오르내리는 파형을 보면, 그 떨림의 크기도 시간에 따라 달라집니다.
+              이 크기 변화를 따라 그린 곡선을 포락선(Envelope)이라고 합니다.
+              흉부와 그 양옆 지점에서 구한 포락선을 평균하여, 떨림이 강해졌다
+              약해지는 주기를 살펴봅니다.
             </p>
             <p>
-              재생 중에는 각 시점을 중심으로 최대 10초 구간을 분석합니다. 위상과
-              포락선에서 분당 48~150회 범위의 가장 뚜렷한 주기를 찾아 각각 후보
-              A와 B로 삼습니다. 두 후보의 차이가 6 bpm 이내면 평균을 표시하고,
-              차이가 더 크거나 후보가 하나라도 없으면 추정값을 표시하지
-              않습니다.
+              위상과 포락선을 같은 시간 구간에서 최대 10초씩 살펴봅니다. 분당
+              48~150회 범위에서 각 파형의 가장 뚜렷한 주기를 찾고, 이를 분당
+              박동 수로 환산한 값을 각각 후보 A와 B로 정하여, 두 후보의 차이가 6
+              bpm 이내이면 평균을 심박수로 표시합니다. 차이가 더 크거나 어느 한
+              후보라도 구할 수 없으면 해당 시점의 심박수 추정을 보류합니다.
             </p>
           </div>
           <CandidateFigure />
@@ -188,15 +252,19 @@ export default function ProjectDescriptionContent() {
         <EcgComparisonFigure />
         <div className="story-copy figure-copy paired-copy">
           <p>
-            숨을 참을 때와 자연스럽게 호흡할 때의 레이더 신호를 Apple Watch
-            심전도(ECG)와 동시에 기록했습니다.
+            A121로 측정한 심박수에 대한 추정값을 확인하기 위해, 데이터 수집 시,
+            측정 데이터와 Apple Watch의 심전도(ECG)를 함께 기록하였습니다.
+            측정은 숨을 참은 상태와 자연스럽게 호흡하는 상태에서 진행하였습니다.
           </p>
           <p>
-            그래프의 각 점은 같은 10초 구간에서 얻은 레이더 추정값과 ECG
-            기준값을 나타냅니다. 숨을 참았을 때는 6개 구간 모두에서 추정값이
-            나왔고, 평균 절대 오차는 0.41 bpm이었습니다. 자연스럽게 호흡했을
-            때는 6개 중 4개에서 추정값이 나왔고, 이 구간의 평균 절대 오차는 1.30
-            bpm이었습니다.
+            위 그래프에서 점 하나는 같은 10초 구간에서 얻은 레이더와 심전도의
+            심박수 한 쌍을 나타냅니다. 점이 대각선에 가까울수록 두 값이 잘
+            일치합니다. 호흡을 참았을 때는 모든 구간에서 심박수가 추정되었고,
+            심전도와의 평균 절대 오차 또한 0.41 bpm으로 크지 않았습니다.
+            자연스럽게 호흡한 경우에는 6개 구간 중 4개에서 심박수가
+            추정되었습니다. 호흡에 따른 위상 변화가 심박수 추정에 영향을 주었을
+            가능성이 있습니다. 추정이 가능했던 구간의 평균 절대 오차는 1.30
+            bpm으로 호흡을 참았을 때보다 더 컸습니다.
           </p>
         </div>
       </section>

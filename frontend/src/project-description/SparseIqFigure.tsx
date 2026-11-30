@@ -64,12 +64,12 @@ export default function SparseIqFigure() {
             >
               0.36 m
             </text>
-            <path d="M274 57.7H306V78" className="measure" />
-            <text x="311" y="92" className="note accent-text" textAnchor="end">
-              Sweep 1
-            </text>
-            <text x="289" y="28" className="note" textAnchor="end">
+            <text x="249" y="27" className="note" textAnchor="end">
               Frame 668
+            </text>
+            <path d="M274 57.7H303V34" className="measure" />
+            <text x="311" y="27" className="note accent-text" textAnchor="end">
+              Sweep 1
             </text>
             <path d="M49 178v7h225v-7M44 56h-8v111h8" className="rule" />
             <text x="161.5" y="204" className="label" textAnchor="middle">
@@ -216,10 +216,10 @@ export default function SparseIqFigure() {
               d="M44 171.1 L50.9 169 L57.7 168.7 L64.6 153.3 L71.5 128.5 L78.4 104.7 L85.2 81.5 L92.1 58 L99 44.2 L105.8 43.7 L112.7 63.5 L119.6 90.4 L126.5 114.4 L133.3 134 L140.2 155.7 L147.1 165.7 L154 166.1 L160.8 169.9 L167.7 169.3 L174.6 169.1 L181.4 168.9 L188.3 171.8 L195.2 171.1 L202 169.6 L208.9 172 L215.8 171.1 L222.7 170.7 L229.5 169.7 L236.4 171.6 L243.3 169.9 L250.1 174.5 L257 172.2 L263.9 174.7 L270.8 173.5 L277.6 173.5 L284.5 173.1 L291.4 175.4 L298.3 175.7 L305.1 175.1 L312 172.8"
             />
             <circle cx="99" cy="44.2" r="3.8" fill="#28598f" stroke="#28598f" />
-            <path d="M103 44.2l14 -13h12" className="measure" />
+            <path d="M103 44.2L117 16H129" className="measure" />
             <text
               x="134"
-              y="34.2"
+              y="19"
               className="label accent-text em"
               textAnchor="start"
             >
