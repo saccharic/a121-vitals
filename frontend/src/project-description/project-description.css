@@ -1,0 +1,574 @@
+.project-description {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #20242b;
+  --secondary: #515762;
+  --line: #dce0e6;
+  --accent: #28598f;
+  --equation-size: 1.25rem;
+  --figure-text-gap: clamp(1.5rem, 3vw, 2.5rem);
+  background: #fff;
+  color: var(--ink);
+  flex: 1;
+  margin-top: calc(-1 * var(--description-radius));
+  padding-block: clamp(26px, 4vw, 52px) clamp(20px, 5vw, 56px);
+  border-radius: var(--description-radius) var(--description-radius) 0 0;
+}
+.project-description > .wrap {
+  max-inline-size: 68rem;
+}
+.project-description summary {
+  cursor: pointer;
+  width: fit-content;
+  min-block-size: 44px;
+  padding: 10px 17px;
+  background: #f7f8fa;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.project-description summary:hover {
+  background: #eef0f3;
+}
+.project-description h2,
+.project-description h3,
+.project-description p,
+.project-description figure {
+  margin: 0;
+}
+.project-description a:hover {
+  text-decoration: underline;
+}
+.project-description article {
+  display: grid;
+  gap: clamp(3.5rem, 8vw, 7.5rem);
+  margin-top: clamp(2rem, 5vw, 4.25rem);
+  padding-bottom: clamp(1rem, 3vw, 2.5rem);
+}
+.project-description .intro {
+  margin: 18px 0 27px;
+  max-width: 44em;
+  color: var(--secondary);
+  line-height: 1.6;
+  font-size: 16px;
+  word-break: keep-all;
+}
+.project-description article h2 {
+  margin-bottom: clamp(1rem, 2.1vw, 1.75rem);
+  font-size: clamp(1.625rem, 2.95vw, 2.375rem);
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.project-description .story-row {
+  display: grid;
+  grid-template-columns: var(--story-columns, repeat(2, minmax(0, 1fr)));
+  align-items: center;
+  gap: var(--figure-text-gap);
+}
+.project-description .observation-story {
+  --signal-width: 360px;
+  --story-columns: minmax(0, var(--signal-width)) minmax(0, 1fr);
+  grid-template-areas: "signal copy";
+}
+.project-description .observation-story .story-copy {
+  grid-area: copy;
+  max-inline-size: 34rem;
+}
+.project-description .hardware-story {
+  --hardware-figure-max-width: 380px;
+  --story-columns: minmax(0, 1fr)
+    min(
+      var(--hardware-figure-max-width),
+      calc((100% - clamp(1.5rem, 5.5vw, 5rem)) / 2)
+    );
+}
+.project-description .hardware-story .story-copy {
+  max-inline-size: none;
+}
+.project-description .story-copy {
+  max-inline-size: 32rem;
+  color: var(--ink);
+}
+.project-description .story-copy p {
+  color: #181818;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.68;
+  text-align: justify;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.project-description .story-copy p + p {
+  margin-top: 0.85em;
+}
+.project-description .reference-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-inline-start: 2.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.project-description .reference-list li::marker {
+  content: "[" counter(list-item) "]  ";
+  font-variant-numeric: tabular-nums;
+}
+.project-description .reference-list a,
+.project-description .hardware-links a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.project-description .principle-rows {
+  display: grid;
+  gap: var(--figure-text-gap);
+}
+.project-description .method-story {
+  align-items: start;
+}
+.project-description .figure-copy {
+  margin-block-start: var(--figure-text-gap);
+  max-inline-size: none;
+}
+.project-description .paired-copy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85em clamp(1.5rem, 4vw, 3rem);
+  max-inline-size: none;
+}
+.project-description .paired-copy > p + p {
+  margin-top: 0;
+}
+.project-description .plate {
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.project-description .panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.project-description .sample-meta {
+  color: var(--secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.project-description .sheets {
+  display: grid;
+  grid-template-columns: var(--columns, repeat(2, minmax(0, 1fr)));
+}
+.project-description .sheet {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+}
+.project-description .sheet + .sheet {
+  border-left: 1px solid var(--rule);
+}
+.project-description .plate-paper {
+  --paper: #fff;
+  --paper-muted: #515762;
+  --paper-rule: #dce0e6;
+  --paper-grid: #e9ecf1;
+  --paper-axis: #697181;
+  --paper-accent: #28598f;
+  --paper-orange: #8b4b23;
+  --ink: #20242b;
+  --secondary: var(--paper-muted);
+  --grid: var(--paper-grid);
+  --axis: var(--paper-axis);
+  --rule: var(--paper-rule);
+  --blue: var(--paper-accent);
+  --orange: var(--paper-orange);
+  color: var(--ink);
+  color-scheme: light;
+  background: var(--paper);
+}
+.project-description .sheet > h3,
+.project-description .sheet > .panel-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+.project-description .panel-title {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.project-description .keys {
+  color: var(--secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.project-description .keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.project-description .signal-preview {
+  grid-area: signal;
+  width: min(100%, var(--signal-width));
+}
+.project-description .signal-preview .sheet {
+  padding-bottom: 6px;
+}
+.project-description .signal-preview figcaption {
+  padding: 0 12px 14px;
+  color: var(--secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.project-description .signal-preview .chart {
+  height: 241px;
+}
+.project-description .chart,
+.project-description .drawing {
+  display: block;
+  width: 100%;
+}
+.project-description .drawing {
+  height: auto;
+  margin-top: 7px;
+}
+.project-description svg text {
+  fill: var(--ink);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.project-description svg .tick,
+.project-description svg .axis-label {
+  fill: var(--secondary);
+  font-size: 11px;
+}
+.project-description svg .grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+.project-description svg .axis {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+.project-description svg .cursor {
+  stroke: #a9a9af;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.project-description svg .trace {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.project-description svg .blue {
+  stroke: var(--blue);
+}
+.project-description svg .orange {
+  stroke: var(--orange);
+}
+.project-description svg .rule {
+  stroke: var(--paper-axis);
+  fill: none;
+  stroke-width: 1.15;
+}
+.project-description svg .faint {
+  stroke: var(--paper-rule);
+  fill: none;
+  stroke-width: 1;
+}
+.project-description svg .measure {
+  stroke: var(--paper-accent);
+  fill: none;
+  stroke-width: 1.45;
+}
+.project-description svg .dash {
+  stroke-dasharray: 4 4;
+}
+.project-description svg .note {
+  fill: var(--paper-muted);
+  font-size: 12px;
+}
+.project-description svg .label {
+  font-size: 14px;
+}
+.project-description svg .accent-text {
+  fill: var(--paper-accent);
+}
+.project-description svg .em {
+  font-weight: 650;
+}
+.project-description .sparse {
+  --columns: repeat(3, minmax(0, 1fr));
+}
+.project-description .method {
+  --columns: minmax(0, 1fr);
+}
+.project-description .method > .sheet + .sheet {
+  border-left: 0;
+  border-top: 1px solid var(--rule);
+}
+.project-description .difference-plot {
+  height: 163px;
+  margin-block: 12px 6px;
+}
+.project-description .difference-plot .outcome {
+  font-size: 13px;
+}
+.project-description .decision-note {
+  color: var(--secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.project-description .method .num i,
+.project-description svg .figure-symbol {
+  font-family: "STIX Two Text", "Times New Roman", serif;
+  font-style: italic;
+}
+.project-description .method thead .num {
+  white-space: normal;
+}
+.project-description .comparison .chart {
+  height: clamp(226px, 23vw, 248px);
+}
+.project-description .comparison-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+}
+.project-description table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.project-description th,
+.project-description td {
+  text-align: left;
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--paper-rule);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.project-description th {
+  font-weight: 550;
+}
+.project-description thead th {
+  font-size: 12px;
+  color: var(--secondary);
+  background: #f4f6f8;
+}
+.project-description tbody tr:last-child > * {
+  border-bottom-color: #b9c1cd;
+}
+.project-description .num {
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 840px) {
+  .project-description .paired-copy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-description .sparse {
+    --columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .project-description .sheets {
+    --columns: minmax(0, 1fr);
+  }
+  .project-description .signal-preview .chart {
+    height: 174px;
+  }
+  .project-description .plate {
+    border-radius: 18px;
+  }
+  .project-description table {
+    margin-top: 11px;
+  }
+  .project-description th,
+  .project-description td {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 840px) {
+  .project-description .sparse > .sheet + .sheet {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .project-description .sparse .drawing {
+    max-width: 440px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 680px) {
+  .project-description .sheet + .sheet {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+}
+@media print {
+  .project-description .plate {
+    break-inside: avoid;
+  }
+}
+.project-description .hardware-figure {
+  justify-self: end;
+  width: min(100%, var(--hardware-figure-max-width));
+}
+.project-description .hardware-panel {
+  display: flex;
+  flex-direction: column;
+  padding-inline: clamp(8px, 1.2vw, 12px);
+  padding-block: 14px 6px;
+}
+.project-description .hardware-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  padding: 0 12px 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.project-description .hardware-drawing {
+  max-width: 348px;
+  margin: auto;
+  padding-bottom: 5px;
+}
+.project-description .hardware-drawing .part-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.project-description .hardware-drawing .inset-stroke {
+  fill: none;
+  stroke: #8793a1;
+  stroke-width: 0.8;
+}
+.project-description .hardware-drawing .leader {
+  fill: none;
+  stroke: #53687f;
+  stroke-width: 1.1;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.project-description .hardware-drawing .leader-pin {
+  fill: #fff;
+  stroke: #435367;
+  stroke-width: 1;
+}
+.project-description .range-drawing {
+  max-width: 590px;
+  margin: 10px auto 0;
+}
+.project-description .edge {
+  stroke-width: 1.9;
+}
+.project-description .path-equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  flex-wrap: wrap;
+  margin: 4px 0 9px;
+  line-height: 1.4;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.project-description .eq {
+  font-size: var(--equation-size);
+  display: inline-block;
+  vertical-align: middle;
+  color: inherit;
+  overflow: visible;
+}
+.project-description .path-equation .eq {
+  color: var(--ink);
+}
+.project-description .phase-panel {
+  container-type: inline-size;
+}
+.project-description .phase-explanation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 534px;
+  margin: auto;
+  padding: 7px 7px 4px;
+}
+.project-description .phase-model {
+  margin: 0 auto;
+  max-width: 256px;
+}
+.project-description .phase-equation {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 6px 0 6px 16px;
+  border-left: 1px solid var(--paper-rule);
+}
+.project-description .phase-equation p {
+  display: flex;
+}
+.project-description .phase-equation .carrier {
+  color: var(--secondary);
+}
+.project-description .phase-equation .calculation {
+  color: var(--paper-accent);
+}
+@container (max-width: 22rem) {
+  .project-description .phase-explanation {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-inline: 0;
+  }
+  .project-description .phase-model {
+    max-width: 205px;
+  }
+  .project-description .phase-equation {
+    width: 100%;
+    justify-items: center;
+    border-left: 0;
+    border-top: 1px solid var(--paper-rule);
+    padding: 16px 0 4px;
+  }
+}
+@media (max-width: 820px) {
+  .project-description .story-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-description .observation-story {
+    grid-template-areas:
+      "copy"
+      "signal";
+  }
+  .project-description .hardware-figure {
+    justify-self: center;
+  }
+}
+@media (max-width: 740px) {
+  .project-description .hardware-drawing {
+    max-width: 340px;
+  }
+}
+@media (max-width: 460px) {
+  .project-description table {
+    font-size: 12px;
+  }
+  .project-description thead th {
+    font-size: 11px;
+  }
+}

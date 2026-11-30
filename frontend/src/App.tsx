@@ -15,6 +15,7 @@ import {
   requirePlaybackServer,
 } from "./api";
 import Playback from "./playback/Playback";
+import ProjectDescription from "./project-description/ProjectDescription";
 
 const SOURCE = "https://github.com/saccharic/a121-vitals";
 const LICENSE_DOWNLOAD = `data:text/plain;charset=utf-8,${encodeURIComponent(licenseText)}`;
@@ -69,31 +70,37 @@ function MeasurementGuide({
   onOpenSample: (id: SampleNumber) => void;
 }) {
   return (
-    <section className="viewer-widget measurement-guide" aria-label="측정 안내">
-      <ol>
-        <li>
-          <h2>레이더를 흉부 높이에 고정하기</h2>
-          <p>
-            레이더 센서가 흉부 정면을 향하게 두고, 센서와 흉부 사이 거리를 0.3m
-            ~ 0.5m 정도로 조정해주세요.
-          </p>
-        </li>
-        <li>
-          <h2>Sparse IQ 데이터 얻기</h2>
-          <p>
-            Acconeer사가 제공하는 Exploration Tool 또는 별도의 소프트웨어를
-            활용하여 흉부로부터의 sparse IQ 데이터를 기록하고 .h5 또는 .hdf5
-            파일로 변환해주세요.
-          </p>
-        </li>
-        <li>
-          <h2>기록 열기</h2>
-          <p>
-            “파일 선택” 버튼을 누르거나 점선 영역에 파일을 끌어다 놓아
-            업로드해주세요.
-          </p>
-        </li>
-      </ol>
+    <section
+      className="viewer-widget measurement-guide"
+      aria-labelledby="measurement-guide-title"
+    >
+      <div className="guide-instructions">
+        <h2 id="measurement-guide-title">데이터 측정 가이드</h2>
+        <ol>
+          <li>
+            <h3>레이더를 흉부 높이에 고정하기</h3>
+            <p>
+              레이더 센서가 흉부 정면을 향하게 두고, 센서와 흉부 사이 거리를
+              0.3m ~ 0.5m 정도로 조정해주세요.
+            </p>
+          </li>
+          <li>
+            <h3>Sparse IQ 데이터 얻기</h3>
+            <p>
+              Acconeer사가 제공하는 Exploration Tool 또는 별도의 소프트웨어를
+              활용하여 흉부로부터의 sparse IQ 데이터를 기록하고 .h5 또는 .hdf5
+              파일로 변환해주세요.
+            </p>
+          </li>
+          <li>
+            <h3>기록 열기</h3>
+            <p>
+              “파일 선택” 버튼을 누르거나 점선 영역에 파일을 끌어다 놓아
+              업로드해주세요.
+            </p>
+          </li>
+        </ol>
+      </div>
       <div className="guide-sources">
         {children}
         <div className="sample-card">
@@ -318,7 +325,7 @@ export default function App() {
 
   return (
     <div className="site-layout">
-      <main className="wrap">
+      <main className="project-page">
         <input
           type="file"
           accept=".h5,.hdf5"
@@ -330,123 +337,138 @@ export default function App() {
             if (file) void load(file);
           }}
         />
-        <section className="hero" aria-labelledby="title">
-          <header className="hero-heading">
-            <h1 id="title">A121 Vitals</h1>
-            {active && (
-              <button
-                className="button primary choose-file"
-                disabled={busy}
-                onClick={returnToGuide}
-              >
-                다른 파일 선택하기
-              </button>
-            )}
-          </header>
-          <div className="showcase">
-            {active ? (
-              <>
-                {progress}
-                {errorMessage}
-                {[active, pending].map((entry) => {
-                  if (!entry) return null;
-                  const preparing = entry === pending;
-                  return (
-                    <div
-                      key={entry.key}
-                      className={preparing ? "pending-playback" : undefined}
-                      inert={preparing}
-                    >
-                      <PlaybackBoundary
-                        onFailure={preparing ? pendingFailed : playbackFailed}
-                      >
-                        <Playback
-                          record={entry.record}
-                          onReady={preparing ? activatePending : markReady}
-                          onError={preparing ? pendingError : viewerError}
-                        />
-                      </PlaybackBoundary>
-                    </div>
-                  );
-                })}
-              </>
-            ) : (
-              <MeasurementGuide busy={busy} onOpenSample={load}>
-                <section
-                  aria-label="파일 업로드"
-                  className={dragging ? "drop-zone is-dragging" : "drop-zone"}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    const acceptsDrop =
-                      !busy &&
-                      (event.dataTransfer.types.includes("Files") ||
-                        event.dataTransfer.types.includes(SAMPLE_DRAG_TYPE));
-                    event.dataTransfer.dropEffect = acceptsDrop
-                      ? "copy"
-                      : "none";
-                    setDragging(acceptsDrop);
-                  }}
-                  onDragLeave={(event) => {
-                    if (
-                      !(event.relatedTarget instanceof Node) ||
-                      !event.currentTarget.contains(event.relatedTarget)
-                    )
-                      setDragging(false);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setDragging(false);
-                    const sampleId =
-                      event.dataTransfer.getData(SAMPLE_DRAG_TYPE);
-                    const sample = SAMPLES.find(
-                      ({ id }) => String(id) === sampleId,
-                    );
-                    if (sample) void load(sample.id);
-                    else if (event.dataTransfer.files[0])
-                      void load(event.dataTransfer.files[0]);
-                  }}
+        <section className="viewer-region" aria-labelledby="title">
+          <div className="wrap hero viewer-content">
+            <header className="hero-heading">
+              <h1 id="title">A121 Vitals</h1>
+              {active && (
+                <button
+                  className="button primary choose-file"
+                  disabled={busy}
+                  onClick={returnToGuide}
                 >
-                  <div className="source-icon">
-                    <Icon type="upload" />
-                  </div>
-                  <div className="drop-content">
-                    <p className="drop-prompt" id="drop-prompt">
-                      {dragging
-                        ? "여기에 놓으면 기록이 열려요"
-                        : "기록 파일을 여기에 끌어다 놓으세요"}
-                    </p>
-                    {progress || (
-                      <span className="hint">.h5 · .hdf5 · 최대 32 MiB</span>
-                    )}
-                  </div>
-                  <button
-                    className="button primary choose-file"
-                    aria-describedby="drop-prompt"
-                    disabled={busy}
-                    onClick={chooseFile}
-                  >
-                    파일 선택
-                  </button>
+                  다른 파일 선택하기
+                </button>
+              )}
+            </header>
+            <div className="showcase">
+              {active ? (
+                <>
+                  {progress}
                   {errorMessage}
-                </section>
-              </MeasurementGuide>
-            )}
+                  {[active, pending].map((entry) => {
+                    if (!entry) return null;
+                    const preparing = entry === pending;
+                    return (
+                      <div
+                        key={entry.key}
+                        className={preparing ? "pending-playback" : undefined}
+                        inert={preparing}
+                      >
+                        <PlaybackBoundary
+                          onFailure={preparing ? pendingFailed : playbackFailed}
+                        >
+                          <Playback
+                            record={entry.record}
+                            onReady={preparing ? activatePending : markReady}
+                            onError={preparing ? pendingError : viewerError}
+                          />
+                        </PlaybackBoundary>
+                      </div>
+                    );
+                  })}
+                </>
+              ) : (
+                <MeasurementGuide busy={busy} onOpenSample={load}>
+                  <section
+                    aria-label="파일 업로드"
+                    className={dragging ? "drop-zone is-dragging" : "drop-zone"}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      const acceptsDrop =
+                        !busy &&
+                        (event.dataTransfer.types.includes("Files") ||
+                          event.dataTransfer.types.includes(SAMPLE_DRAG_TYPE));
+                      event.dataTransfer.dropEffect = acceptsDrop
+                        ? "copy"
+                        : "none";
+                      setDragging(acceptsDrop);
+                    }}
+                    onDragLeave={(event) => {
+                      if (
+                        !(event.relatedTarget instanceof Node) ||
+                        !event.currentTarget.contains(event.relatedTarget)
+                      )
+                        setDragging(false);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDragging(false);
+                      const sampleId =
+                        event.dataTransfer.getData(SAMPLE_DRAG_TYPE);
+                      const sample = SAMPLES.find(
+                        ({ id }) => String(id) === sampleId,
+                      );
+                      if (sample) void load(sample.id);
+                      else if (event.dataTransfer.files[0])
+                        void load(event.dataTransfer.files[0]);
+                    }}
+                  >
+                    <div className="source-icon">
+                      <Icon type="upload" />
+                    </div>
+                    <div className="drop-content">
+                      <p
+                        className="drop-prompt"
+                        id="drop-prompt"
+                        lang={dragging ? undefined : "en"}
+                      >
+                        {dragging
+                          ? "여기에 놓으면 기록이 열려요"
+                          : "Data file Drag & Drop"}
+                      </p>
+                      {progress || (
+                        <span className="hint">.h5 · .hdf5 · 최대 32 MiB</span>
+                      )}
+                    </div>
+                    <button
+                      className="button primary choose-file"
+                      aria-describedby="drop-prompt"
+                      disabled={busy}
+                      onClick={chooseFile}
+                    >
+                      파일 선택
+                    </button>
+                    {errorMessage}
+                  </section>
+                </MeasurementGuide>
+              )}
+            </div>
           </div>
         </section>
+        <ProjectDescription />
       </main>
 
-      <footer className="wrap site-footer">
-        <span>A121 Vitals</span>
-        <div className="footer-links">
-          <a href={SOURCE}>GitHub</a>
-          <a href={LICENSE_DOWNLOAD} download="a121-vitals-LICENSE.txt">
-            프로젝트 라이선스 (MIT)
-          </a>
-          {import.meta.env.PROD && (
-            <a href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.md`}>
-              제3자 라이선스
+      <footer className="footer-region">
+        <div className="wrap site-footer">
+          <span>A121 Vitals</span>
+          <div className="footer-links">
+            <a href={SOURCE} target="_blank" rel="noopener">
+              GitHub
             </a>
-          )}
+            <a href={LICENSE_DOWNLOAD} download="a121-vitals-LICENSE.txt">
+              프로젝트 라이선스 (MIT)
+            </a>
+            {import.meta.env.PROD && (
+              <a
+                href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.md`}
+                target="_blank"
+                rel="noopener"
+              >
+                제3자 라이선스
+              </a>
+            )}
+          </div>
         </div>
       </footer>
     </div>

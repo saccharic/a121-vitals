@@ -73,14 +73,30 @@ button:disabled {
   width: min(1160px, calc(100% - 96px));
   margin-inline: auto;
 }
-main {
+.project-page {
+  --description-radius: clamp(22px, 4vw, 48px);
   flex: 1;
-  padding-bottom: 42px;
+  display: flex;
+  flex-direction: column;
+}
+.viewer-region {
+  display: grid;
+  align-items: stretch;
+  /* Keep the description in view without stretching the viewer on tall screens. */
+  min-block-size: calc(
+    min(680px, 100svh - clamp(128px, 20svh, 192px)) + var(--description-radius)
+  );
+  padding-bottom: var(--description-radius);
+  background: linear-gradient(to top, #171719, var(--paper) 110px);
+}
+.viewer-content {
+  padding-bottom: clamp(24px, 3vw, 38px);
 }
 .hero {
   display: grid;
-  gap: clamp(10px, 2vw, 16px);
-  padding-top: clamp(18px, 2.5vw, 34px);
+  grid-template-rows: auto 1fr;
+  gap: clamp(10px, 1.5vw, 16px);
+  padding-top: clamp(24px, 2.8vw, 38px);
 }
 .hero-heading {
   display: flex;
@@ -89,6 +105,7 @@ main {
   gap: 10px;
 }
 .hero h1 {
+  align-self: start;
   margin: 0;
   font-size: clamp(25px, 3vw, 34px);
   font-weight: 600;
@@ -97,6 +114,7 @@ main {
 }
 .showcase {
   position: relative;
+  align-self: center;
   min-width: 0;
 }
 .showcase > .progress-bar,
@@ -164,7 +182,7 @@ main {
 .drop-prompt {
   word-break: keep-all;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   transform: translateY(3px);
 }
@@ -219,6 +237,12 @@ button.text-link {
 .choose-file {
   min-height: 32px;
   padding-block: 3px;
+}
+.drop-zone .choose-file {
+  font-size: 14px;
+}
+.drop-zone .hint {
+  font-size: 13px;
 }
 
 .progress-bar {
@@ -300,33 +324,40 @@ button.text-link {
   gap: clamp(20px, 4vw, 44px);
   padding: clamp(22px, 4vw, 44px);
 }
+.guide-instructions h2 {
+  margin: 0 0 24px;
+  font-size: clamp(20px, 2vw, 23px);
+  line-height: 1.3;
+  text-align: center;
+}
 .measurement-guide ol {
   display: grid;
   gap: 22px;
   margin: 0;
   padding: 0;
+  font-size: 18px;
   list-style-position: inside;
 }
 .measurement-guide li::marker {
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
-.measurement-guide h2 {
+.measurement-guide h3 {
   display: inline;
   margin: 0;
-  font-size: 16px;
+  font-size: inherit;
 }
 .measurement-guide li > p,
 .sample-card p {
   margin: 8px 0 0;
   color: var(--secondary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
   word-break: keep-all;
 }
 .guide-sources {
   display: grid;
-  gap: 14px;
+  gap: 20px;
   min-width: 0;
 }
 .sample-card {
@@ -343,19 +374,18 @@ button.text-link {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 18px;
 }
 .sample-card .sample-date {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 .guide-sample {
   justify-self: start;
   min-height: 0;
   padding: 2px 6px;
-  font-size: 15px;
+  font-size: 16px;
 }
-
 select {
   max-width: 100%;
   padding: 5px 7px;
@@ -363,6 +393,14 @@ select {
   border-radius: 5px;
   background: var(--panel);
   color: var(--ink);
+}
+.footer-region {
+  color-scheme: light;
+  --ink: #20242b;
+  --secondary: #515762;
+  --line: #d9dce1;
+  --accent: #28598f;
+  background: #fff;
 }
 .site-footer {
   display: flex;
@@ -403,6 +441,15 @@ select {
   .source-icon {
     width: 32px;
     height: 32px;
+  }
+}
+@media (max-width: 360px) {
+  .drop-zone {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .drop-zone .choose-file {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 @media (prefers-reduced-motion: reduce) {
