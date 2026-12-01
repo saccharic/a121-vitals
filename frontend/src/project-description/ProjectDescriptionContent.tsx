@@ -91,24 +91,23 @@ const REFERENCES = [
 export default function ProjectDescriptionContent() {
   return (
     <article aria-label="프로젝트 설명">
-      <section
-        className="story-row observation-story"
-        aria-labelledby="observation-title"
-      >
-        <div className="story-copy">
-          <h2 id="observation-title">비접촉 방식의 심박수 측정</h2>
-          <p>
-            사람의 심장은 한 번 뛸 때마다, 흉부 표면에 움직임을 만들어 냅니다.
-            이러한 움직임을 레이더를 활용해 비접촉 방식으로 포착할 수 있는데,
-            포착한 신호를 바탕으로 심박수를 측정할 수 있습니다.
-            <br />
-            Acconeer사가 기본적으로 제공하는 exptool에는 A121 레이더로 얻은
-            데이터로부터 심박수 성분을 추정하는 기능이 포함되어 있지 않습니다.
-            따라서 이 오픈소스 프로젝트는 Acconeer사의 A121 레이더로부터 얻은
-            데이터에서 심박수 성분을 추정하여 제공하는 것을 목표로 합니다.
-          </p>
+      <section aria-labelledby="observation-title">
+        <h2 id="observation-title">비접촉 방식의 심박수 측정</h2>
+        <div className="story-row observation-story">
+          <div className="story-copy">
+            <p>
+              사람의 심장은 한 번 뛸 때마다, 흉부 표면에 움직임을 만들어 냅니다.
+              이러한 움직임을 레이더를 활용해 비접촉 방식으로 포착할 수 있는데,
+              포착한 신호를 바탕으로 심박수를 측정할 수 있습니다.
+              <br />
+              Acconeer사가 기본적으로 제공하는 exptool에는 A121 레이더로 얻은
+              데이터로부터 심박수 성분을 추정하는 기능이 포함되어 있지 않습니다.
+              따라서 이 오픈소스 프로젝트는 Acconeer사의 A121 레이더로부터 얻은
+              데이터에서 심박수 성분을 추정하여 제공하는 것을 목표로 합니다.
+            </p>
+          </div>
+          <SignalPreview />
         </div>
-        <SignalPreview />
       </section>
 
       <section
@@ -116,7 +115,7 @@ export default function ProjectDescriptionContent() {
         aria-labelledby="hardware-title"
       >
         <div className="story-copy">
-          <h2 id="hardware-title">Acconeer XM125 A121</h2>
+          <h2 id="hardware-title">Acconeer XE125 A121</h2>
           <p>
             이 프로젝트에서 다루는 XE125 평가 보드에는 XM125 모듈이 장착되어
             있습니다. XM125 모듈은 60 GHz 대역의 펄스 코히런트 레이더 센서인
