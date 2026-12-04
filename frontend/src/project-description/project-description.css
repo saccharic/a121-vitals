@@ -125,6 +125,12 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.project-description .acknowledgments {
+  margin-block-start: 1.25rem;
+  color: var(--secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
 .project-description .principle-rows {
   display: grid;
   gap: var(--figure-text-gap);

@@ -303,6 +303,14 @@ export default function ProjectDescriptionContent() {
             </a>
           </li>
         </ol>
+        <p className="acknowledgments">
+          아낌없는 조언과 여러 도움을 주신 모든 분들께 감사드립니다:{" "}
+          <span lang="en">
+            Prof. Sunglok Choi (SeoulTech), H. J. JI (Sogang University), J. Y.
+            JANG (Seoul National University), J. M. KIM (SeoulTech), C. Y. LEE
+            (SeoulTech).
+          </span>
+        </p>
       </section>
     </article>
   );
