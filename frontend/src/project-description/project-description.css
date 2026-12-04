@@ -336,6 +336,31 @@
 .project-description .method thead .num {
   white-space: normal;
 }
+.project-description .comparison-setup {
+  --story-columns: minmax(0, 2fr) minmax(0, 3fr);
+  margin-block-end: var(--figure-text-gap);
+}
+.project-description .measurement-photos {
+  justify-self: center;
+  width: min(100%, 40rem);
+}
+.project-description .measurement-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+}
+.project-description .measurement-photo-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.project-description .measurement-photos figcaption {
+  padding: 10px 14px;
+  color: var(--secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
 .project-description .comparison .chart {
   height: clamp(226px, 23vw, 248px);
 }
@@ -588,6 +613,9 @@
   }
 }
 @media (max-width: 460px) {
+  .project-description .measurement-photo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .project-description table {
     font-size: 12px;
   }

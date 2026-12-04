@@ -6,6 +6,8 @@ import {
 } from "./RadarFigures";
 import SignalPreview from "./SignalPreview";
 import SparseIqFigure from "./SparseIqFigure";
+import measurementPhoto from "./radar-ecg-measurement.jpg";
+import setupPhoto from "./radar-ecg-setup.jpg";
 
 const REFERENCES = [
   {
@@ -225,13 +227,39 @@ export default function ProjectDescriptionContent() {
 
       <section aria-labelledby="comparison-title">
         <h2 id="comparison-title">ECG와의 비교</h2>
+        <div className="story-row comparison-setup">
+          <div className="story-copy">
+            <p>
+              A121로 측정한 심박수에 대한 추정값을 검증하기 위해, 데이터 수집
+              시, 측정 데이터와 Apple Watch의 심전도(ECG)를 함께 기록하였습니다.
+              측정은 숨을 참은 상태와 자연스럽게 호흡하는 상태, 조금씩 움직이는
+              상태 등, 다양한 환경에서 진행하여, 가능한 다양한 상황에서의 많은 데이터를 확보하고자 했습니다.
+            </p>
+          </div>
+          <figure className="plate measurement-photos" lang="en">
+            <div className="measurement-photo-grid">
+              <img
+                src={setupPhoto}
+                width={1000}
+                height={1108}
+                loading="lazy"
+                decoding="async"
+                alt="An XE125 radar on a tripod, a laptop running Exploration Tool, and an Apple Watch recording an ECG."
+              />
+              <img
+                src={measurementPhoto}
+                width={1000}
+                height={1108}
+                loading="lazy"
+                decoding="async"
+                alt="A person seated in front of the tripod-mounted radar, recording an ECG on an Apple Watch."
+              />
+            </div>
+            <figcaption>Radar and ECG recording setup</figcaption>
+          </figure>
+        </div>
         <EcgComparisonFigure />
-        <div className="story-copy figure-copy paired-copy">
-          <p>
-            A121로 측정한 심박수에 대한 추정값을 확인하기 위해, 데이터 수집 시,
-            측정 데이터와 Apple Watch의 심전도(ECG)를 함께 기록하였습니다.
-            측정은 숨을 참은 상태와 자연스럽게 호흡하는 상태에서 진행하였습니다.
-          </p>
+        <div className="story-copy figure-copy">
           <p>
             위 그래프에서 점 하나는 같은 10초 구간에서 얻은 레이더와 심전도의
             심박수 한 쌍을 나타냅니다. 점이 대각선에 가까울수록 두 값이 잘
@@ -240,7 +268,7 @@ export default function ProjectDescriptionContent() {
             자연스럽게 호흡한 경우에는 6개 구간 중 4개에서 심박수가
             추정되었습니다. 호흡에 따른 위상 변화가 심박수 추정에 영향을 주었을
             가능성이 있습니다. 추정이 가능했던 구간의 평균 절대 오차는 1.30
-            bpm으로 호흡을 참았을 때보다 더 컸습니다.
+            bpm으로 호흡을 참고 측정한 경우보다 더 크게 나왔습니다.
           </p>
         </div>
       </section>
