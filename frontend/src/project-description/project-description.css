@@ -521,9 +521,6 @@
   color: inherit;
   overflow: visible;
 }
-.project-description .path-equation .eq {
-  color: var(--ink);
-}
 .project-description .phase-panel {
   container-type: inline-size;
 }
@@ -551,11 +548,9 @@
 .project-description .phase-equation p {
   display: flex;
 }
-.project-description .phase-equation .carrier {
-  color: var(--secondary);
-}
-.project-description .phase-equation .calculation {
-  color: var(--paper-accent);
+.project-description .path-equation .eq,
+.project-description .phase-equation .eq {
+  color: #000;
 }
 @container (max-width: 22rem) {
   .project-description .phase-explanation {

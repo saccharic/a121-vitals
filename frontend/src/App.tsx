@@ -105,7 +105,7 @@ function MeasurementGuide({
         {children}
         <div className="sample-card">
           <p className="sample-intro">
-            측정 데이터가 없어도 괜찮아요.
+            측정 데이터가 없어도 괜찮습니다.
             <br />
             샘플 데이터로 직접 확인해 보세요.
           </p>

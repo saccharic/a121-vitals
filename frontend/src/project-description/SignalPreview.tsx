@@ -158,7 +158,9 @@ export default function SignalPreview() {
           <path ref={qTrace} className="trace orange" />
         </svg>
       </div>
-      <figcaption lang="ko">심장 박동에 따른 흉부 표면의 움직임</figcaption>
+      <figcaption lang="ko">
+        심장 박동에 따른 <strong>흉부 표면의 움직임</strong>
+      </figcaption>
     </figure>
   );
 }

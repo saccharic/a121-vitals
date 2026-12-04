@@ -9,31 +9,9 @@ import SparseIqFigure from "./SparseIqFigure";
 
 const REFERENCES = [
   {
-    citation: (
-      <>
-        T. Zhang, J. Sarrazin, G. Valerio, and D. Istrate, “Estimation of human
-        body vital signs based on 60 GHz Doppler radar using a bound-constrained
-        optimization algorithm,” <i>Sensors</i>, vol. 18, no. 7, Jul. 2018, Art.
-        no. 2254
-      </>
-    ),
-    doi: "10.3390/s18072254",
-  },
-  {
     citation:
       "M. Al Nasser and L. Gromert, “Heart rate measurement using a 60 GHz pulsed coherent radar sensor,” M.S. thesis, Div. Biomed. Eng., Lund Univ., Lund, Sweden, 2022",
     href: "https://lup.lub.lu.se/student-papers/search/publication/9094792",
-  },
-  {
-    citation: (
-      <>
-        P. Wang <i>et al.</i>, “Method for distinguishing humans and animals in
-        vital signs monitoring using IR-UWB radar,”{" "}
-        <i>Int. J. Environ. Res. Public Health</i>, vol. 16, no. 22, Nov. 2019,
-        Art. no. 4462
-      </>
-    ),
-    doi: "10.3390/ijerph16224462",
   },
   {
     citation:
@@ -44,6 +22,16 @@ const REFERENCES = [
     citation:
       "Acconeer AB, “Interpreting radar data,” Acconeer Docs. Accessed: Nov. 29, 2026",
     href: "https://docs.acconeer.com/en/latest/radar_data_and_control/a121/interpreting_radar_data.html",
+  },
+  {
+    citation: (
+      <>
+        F. J. Harris, “On the use of windows for harmonic analysis with the
+        discrete Fourier transform,” <i>Proc. IEEE</i>, vol. 66, no. 1, pp.
+        51–83, Jan. 1978
+      </>
+    ),
+    doi: "10.1109/PROC.1978.10837",
   },
   {
     citation: (
@@ -59,22 +47,15 @@ const REFERENCES = [
   {
     citation: (
       <>
-        J. Pan and W. J. Tompkins, “A real-time QRS detection algorithm,”{" "}
-        <i>IEEE Trans. Biomed. Eng.</i>, vol. BME-32, no. 3, pp. 230–236, Mar.
-        1985
+        J. O. Smith III, “Analytic signals and Hilbert transform filters,” in
+        <i> Mathematics of the Discrete Fourier Transform</i>
       </>
     ),
-    doi: "10.1109/TBME.1985.325532",
+    href: "https://www.dsprelated.com/freebooks/mdft/Analytic_Signals_Hilbert_Transform.html",
   },
   {
-    citation: (
-      <>
-        K. Shi <i>et al.</i>, “A dataset of radar-recorded heart sounds and
-        vital signs including synchronised reference sensor signals,”{" "}
-        <i>Sci. Data</i>, vol. 7, no. 1, Feb. 2020, Art. no. 50
-      </>
-    ),
-    doi: "10.1038/s41597-020-0390-1",
+    citation: "SciPy, “hilbert,” SciPy API Reference. Accessed: Dec. 2, 2026",
+    href: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.hilbert.html",
   },
   {
     citation:
@@ -100,10 +81,13 @@ export default function ProjectDescriptionContent() {
               이러한 움직임을 레이더를 활용해 비접촉 방식으로 포착할 수 있는데,
               포착한 신호를 바탕으로 심박수를 측정할 수 있습니다.
               <br />
-              Acconeer사가 기본적으로 제공하는 exptool에는 A121 레이더로 얻은
-              데이터로부터 심박수 성분을 추정하는 기능이 포함되어 있지 않습니다.
-              따라서 이 오픈소스 프로젝트는 Acconeer사의 A121 레이더로부터 얻은
-              데이터에서 심박수 성분을 추정하여 제공하는 것을 목표로 합니다.
+              Acconeer사가 기본적으로 제공하는 exploration tool에서는 A121 레이더로 얻은
+              데이터로부터 심박수 성분을 추정하는 기능이 포함되어 있지 않습니다. 따라서 이 오픈소스 프로젝트는{" "}
+              <strong>
+                Acconeer사의 A121 레이더로부터 얻은 데이터에서 심박수 성분을
+                추정하여 제공하는 것을 목표
+              </strong>
+              로 합니다.
             </p>
           </div>
           <SignalPreview />
@@ -118,12 +102,12 @@ export default function ProjectDescriptionContent() {
           <h2 id="hardware-title">Acconeer XE125 A121</h2>
           <p>
             이 프로젝트에서 다루는 XE125 평가 보드에는 XM125 모듈이 장착되어
-            있습니다. XM125 모듈은 60 GHz 대역의 펄스 코히런트 레이더 센서인
+            있습니다. XM125 모듈은 60 GHz 대역의 펄스 코히런트 레이더(Coherent Radar) 센서인
             A121을 사용합니다.
           </p>
           <p>
             Acconeer A121은 60 GHz 대역의 전자기파를 이용하여 물체까지의 거리와
-            미세한 움직임을 측정할 수 있는 초소형 레이더(Radar) 센서입니다.
+            미세한 움직임을 측정할 수 있는 초소형 레이더 센서입니다.
             물체에서 반사되어 돌아오는 전자기파의 진폭(Amplitude)과
             위상(Phase)을 측정하여 물체의 존재 여부를 파악하고, 호흡과 심박으로
             발생하는 아주 미세한 움직임까지 포착할 수 있습니다.
@@ -200,17 +184,16 @@ export default function ProjectDescriptionContent() {
         <div className="story-copy figure-copy paired-copy">
           <p>
             A121는 사전 설정된 범위 안에서 일정 간격으로 거리 지점을 지정하고,
-            각 거리 지점에서의 반사 신호를 저장합니다. 한 번 신호를 송신하고,
-            수신하여 얻은 거리 지점별 측정값의 모음을 스윕(Sweep)이라고 합니다.
-            이 스윕의 모음이 다시 하나의 프레임(Frame)이 됩니다. 위 그림의
+            각 거리 지점으로부터의 반사 신호를 저장합니다. 신호를 한 번 송신하고,
+            수신하여 얻은 거리 지점별 측정값의 모음은 스윕(Sweep)이 됩니다. 스윕의 모음은 다시 하나의 프레임(Frame)이 됩니다. 위 그림의
             프레임에는 40개 거리 지점을 측정한 스윕이 32개 들어있음을 확인할 수
             있습니다.
           </p>
           <p>
             각 거리에서 얻은 반사 신호는 I와 Q라는 두 값으로 나누어 저장합니다.
             거리 지점 별 I, Q 정수쌍을 바탕으로 해당 지점에서의 진폭과 위상을
-            계산할 수 있습니다. 그리고 이를 하나의 그래프로 모으면, 어느
-            거리에서 위상의 변화 정도가 컸는지, 안정되었는지 확인할 수 있습니다.
+            계산할 수 있고, 이를 하나의 그래프로 모으면 어느
+            거리에서 위상의 변화 정도가 컸는지 알 수 있습니다.
           </p>
         </div>
       </section>
@@ -220,30 +203,19 @@ export default function ProjectDescriptionContent() {
         <div className="story-row method-story">
           <div className="story-copy">
             <p>
-              한 프레임 안에서 같은 거리 지점을 측정한 스윕들의 I 값과 Q 값을
-              각각 평균하면, 거리 지점마다 하나의 진폭과 위상을 구할 수
-              있습니다. 각 프레임에서 이 과정을 반복한 뒤, 거리 지점별로 진폭의
-              중앙값을 구합니다. 이 값이 가장 큰 지점을 흉부의 위치로
-              추정합니다.
+              신호에 섞여있는 노이즈들로부터 심박 성분만을 걸러내는 것은 쉬운 일이 아닙니다. 심장 박동이 만들어내는 흉부 표면의 변화량은 매우 작아서, 경우에 따라서는 심박을 추정하는 것에 완전히 실패할 수도 있습니다. 신뢰할만한 심박 추정치를 얻기 위해 a121-vitals에서는 심박수 후보로 A와 B를 골라내, 이 두 후보가 보이는 차이가 유의미하게 작을 때에만 심박 추정치로 확정합니다. 
             </p>
             <p>
-              심박수 후보 A는 흉부 위치에서 얻은 반사 신호의 위상을 이용합니다.
-              흉부 표면은 숨을 쉴 때도 움직이기 때문에, 위상에는 호흡과 심박에
-              따른 변화가 함께 나타납니다. 이 중 호흡에 따른 느린 변화를 줄이고,
-              심박에 해당하는 속도로 반복되는 변화를 남깁니다.
+              후보 A는 흉부 위치에서 얻은 반사 신호의 위상을 이용합니다.
+              기록 전체에서 반사 진폭의 중앙값이 가장 큰 거리 지점을 흉부가 있는 위치로 추정한 뒤, 그 지점에서의 위상 변화를 살피고, 심박 성분을 골라냅니다.
             </p>
             <p>
-              심박수 후보 B는 반사 신호의 진폭을 이용합니다. 진폭이 빠르게
-              오르내리는 파형을 보면, 그 떨림의 크기도 시간에 따라 달라집니다.
-              이 크기 변화를 따라 그린 곡선을 포락선(Envelope)이라고 합니다.
-              흉부와 그 양옆 지점에서 구한 포락선을 평균하여, 떨림이 강해졌다
-              약해지는 주기를 살펴봅니다.
+              후보 B는 반사 신호 진폭의 '떨림'의 주기를 활용합니다. 흉부 주변의 거리 지점마다 떨림의 크기를 따라가는
+              포락선(Envelope)을 구하고, 크기를 맞추어 평균을 냅니다.
             </p>
             <p>
-              위상과 포락선을 같은 시간 구간에서 최대 10초씩 살펴봅니다. 분당
-              48~150회 범위에서 각 파형의 가장 뚜렷한 주기를 찾고, 이를 분당
-              박동 수로 환산한 값을 각각 후보 A와 B로 정하여, 두 후보의 차이가 6
-              bpm 이내이면 평균을 심박수로 표시합니다. 차이가 더 크거나 어느 한
+              같은 구간에서 10초 정도씩 비교, 대조하는 과정을 통해 분당 48~150회 범위에서 각 파형의 주기를 찾고, 이를 분당 박동 수로 환산합니다. 이렇게 후보 A와 후보 B를 각각 구하고 나서,  차이가 6
+              bpm 이내이면 그 평균을 심박수로 추정합니다. 차이가 6bpm을 넘어가거나, A와 B 중 하나의
               후보라도 구할 수 없으면 해당 시점의 심박수 추정을 보류합니다.
             </p>
           </div>
