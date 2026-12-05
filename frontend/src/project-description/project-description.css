@@ -376,6 +376,9 @@
   justify-content: center;
   gap: 6px 14px;
 }
+.project-description .comparison thead th {
+  background: transparent;
+}
 .project-description table {
   width: 100%;
   border-collapse: collapse;

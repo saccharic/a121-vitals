@@ -151,20 +151,15 @@ export function EcgComparisonFigure() {
     <figure className="plate" lang="en">
       <div className="sheets plate-paper comparison">
         <div className="sheet">
-          <h3 className="panel-title">Heart rate by window</h3>
+          <h3 className="panel-title">Reported heart rates</h3>
           <EcgComparisonPlot />
         </div>
         <div className="sheet">
-          <div className="panel-head">
-            <h3 className="panel-title">Error in reported windows</h3>
-            <time className="sample-meta" dateTime="2026-11-19">
-              Nov 19, 2026
-            </time>
-          </div>
-          <table aria-label="Number of reported windows and mean absolute error by condition.">
+          <h3 className="panel-title">Coverage and error</h3>
+          <table aria-label="Number of reported windows and mean absolute error by group">
             <thead>
               <tr>
-                <th scope="col">Condition</th>
+                <th scope="col">Group</th>
                 <th className="num" scope="col">
                   Reported
                 </th>

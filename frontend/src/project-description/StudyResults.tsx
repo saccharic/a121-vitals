@@ -1,5 +1,5 @@
 import { chartLayout, PlotAxes, usePlotSize } from "./PlotAxes";
-import { groups } from "./study-results.json";
+import { followUpWindows, groups } from "./study-results.json";
 
 type CandidateFrame = {
   time: number;
@@ -8,15 +8,36 @@ type CandidateFrame = {
   result: number | null;
 };
 
-const comparisons = groups.map(({ name, pairs }, index) => ({
-  name,
-  intervals: pairs.length,
-  color: index === 0 ? "var(--blue)" : "var(--orange)",
-  fill: index === 0 ? "var(--paper)" : "var(--orange)",
-  reported: pairs.flatMap(([ecg, radar]) =>
+const [breathHold, normalBreathing] = [
+  { ...groups.breathHold, color: "var(--blue)", fill: "var(--paper)" },
+  {
+    ...groups.normalBreathing,
+    pairs: [
+      ...groups.normalBreathing.pairs,
+      ...followUpWindows.map(({ ecg, result }) => [ecg, result]),
+    ],
+    color: "var(--orange)",
+    fill: "var(--orange)",
+  },
+].map(({ pairs, ...group }) => {
+  const reported = pairs.flatMap(([ecg, radar]) =>
     ecg !== null && radar !== null ? [{ ecg, radar }] : [],
-  ),
-}));
+  );
+  const totalError = reported.reduce(
+    (sum, { ecg, radar }) => sum + Math.abs(ecg - radar),
+    0,
+  );
+  return {
+    ...group,
+    intervals: pairs.length,
+    reported,
+    meanError: reported.length
+      ? (totalError / reported.length).toFixed(2)
+      : null,
+  };
+});
+
+const comparisons = [breathHold, normalBreathing];
 
 export function MethodRows({ frames }: { frames: CandidateFrame[] }) {
   return (
@@ -39,23 +60,33 @@ export function MethodRows({ frames }: { frames: CandidateFrame[] }) {
 export function EcgResultRows() {
   return (
     <tbody>
-      {comparisons.map(({ name, reported, intervals }) => {
-        const error =
-          reported.reduce(
-            (sum, { ecg, radar }) => sum + Math.abs(ecg - radar),
-            0,
-          ) / reported.length;
-        return (
-          <tr key={name}>
-            <th scope="row">{name}</th>
-            <td className="num">
-              {reported.length} / {intervals}
-            </td>
-            <td className="num">{error.toFixed(2)} bpm</td>
-          </tr>
-        );
-      })}
+      {comparisons.map(({ name, reported, intervals, meanError }) => (
+        <tr key={name}>
+          <th scope="row">{name}</th>
+          <td className="num">
+            {reported.length} / {intervals}
+          </td>
+          <td className="num">
+            {meanError === null ? "—" : `${meanError} bpm`}
+          </td>
+        </tr>
+      ))}
     </tbody>
+  );
+}
+
+export function EcgComparisonSummary() {
+  return (
+    <p>
+      위 그래프에서 점 하나는 같은 10초 구간에서 얻은 레이더와 심전도의 심박수
+      한 쌍을 나타냅니다. 점이 대각선에 가까울수록 두 값이 잘 일치함을
+      의미합니다. 호흡을 참았을 때는 {breathHold.intervals}개 구간 중{" "}
+      {breathHold.reported.length}
+      개, 자연스럽게 호흡했을 때는 {normalBreathing.intervals}개 구간 중{" "}
+      {normalBreathing.reported.length}개에서 심박수가 추정되었습니다. 추정된
+      구간의 평균 절대 오차는 각각 {breathHold.meanError} bpm과{" "}
+      {normalBreathing.meanError} bpm이었습니다.
+    </p>
   );
 }
 
@@ -77,7 +108,7 @@ export function EcgComparisonPlot() {
         className="chart"
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label="Heart rates from Apple Watch ECG and radar in 10-second windows"
+        aria-label="Heart rates from Apple Watch ECG and radar in 10-second windows with a radar estimate"
       >
         <PlotAxes
           chart={chart}
@@ -96,7 +127,9 @@ export function EcgComparisonPlot() {
         {comparisons.map(({ name, reported, color, fill }) => (
           <g key={name} stroke={color} fill={fill} strokeWidth="1.55">
             {reported.map(({ ecg, radar }) => (
-              <circle key={ecg} cx={x(ecg)} cy={y(radar)} r="4" />
+              <circle key={`${ecg}-${radar}`} cx={x(ecg)} cy={y(radar)} r="4">
+                <title>{`${name} · ECG ${ecg.toFixed(2)} bpm · Radar ${radar.toFixed(2)} bpm`}</title>
+              </circle>
             ))}
           </g>
         ))}

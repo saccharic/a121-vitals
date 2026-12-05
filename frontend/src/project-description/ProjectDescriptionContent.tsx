@@ -6,6 +6,7 @@ import {
 } from "./RadarFigures";
 import SignalPreview from "./SignalPreview";
 import SparseIqFigure from "./SparseIqFigure";
+import { EcgComparisonSummary } from "./StudyResults";
 import measurementPhoto from "./radar-ecg-measurement.jpg";
 import setupPhoto from "./radar-ecg-setup.jpg";
 
@@ -24,16 +25,6 @@ const REFERENCES = [
     citation:
       "Acconeer AB, “Interpreting radar data,” Acconeer Docs. Accessed: Nov. 29, 2026",
     href: "https://docs.acconeer.com/en/latest/radar_data_and_control/a121/interpreting_radar_data.html",
-  },
-  {
-    citation: (
-      <>
-        F. J. Harris, “On the use of windows for harmonic analysis with the
-        discrete Fourier transform,” <i>Proc. IEEE</i>, vol. 66, no. 1, pp.
-        51–83, Jan. 1978
-      </>
-    ),
-    doi: "10.1109/PROC.1978.10837",
   },
   {
     citation: (
@@ -274,16 +265,7 @@ export default function ProjectDescriptionContent() {
         </div>
         <EcgComparisonFigure />
         <div className="story-copy figure-copy">
-          <p>
-            위 그래프에서 점 하나는 같은 10초 구간에서 얻은 레이더와 심전도의
-            심박수 한 쌍을 나타냅니다. 점이 대각선에 가까울수록 두 값이 잘
-            일치합니다. 호흡을 참았을 때는 모든 구간에서 심박수가 추정되었고,
-            심전도와의 평균 절대 오차 또한 0.41 bpm으로 크지 않았습니다.
-            자연스럽게 호흡한 경우에는 6개 구간 중 4개에서 심박수가
-            추정되었습니다. 호흡에 따른 위상 변화가 심박수 추정에 영향을 주었을
-            가능성이 있습니다. 추정이 가능했던 구간의 평균 절대 오차는 1.30
-            bpm으로 호흡을 참고 측정한 경우보다 더 크게 나왔습니다.
-          </p>
+          <EcgComparisonSummary />
         </div>
       </section>
 
