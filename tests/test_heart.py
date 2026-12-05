@@ -71,7 +71,7 @@ class HeartTests(unittest.TestCase):
         for i in (0, len(time)//2, -1):
             self.assertGreater(abs(data["phase_bpm"][i] - data["envelope_bpm"][i]), 6)
             self.assertIsNone(data["bpm"][i])
-        self.assertEqual(len(data["breathing_motion"]), len(data["phase"]))
+        self.assertEqual(len(data["envelope"]), len(data["phase"]))
 
     def test_unusable_recordings_have_explicit_reasons(self):
         iq=self.samples(1.2)

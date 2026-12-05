@@ -8,7 +8,6 @@ const unavailableLabels: Record<
   NonNullable<BreathingData["reason"]>,
   string
 > = {
-  missing_settings: "호흡 분석을 사용하려면 서버를 다시 실행해 주세요.",
   invalid_settings: "저장된 호흡 설정을 읽을 수 없어요.",
   unsupported_settings: "이 기록의 설정으로는 호흡수를 추정할 수 없어요.",
   invalid_timing: "기록 시간에 문제가 있어요.",

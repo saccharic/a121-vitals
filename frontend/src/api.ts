@@ -63,7 +63,6 @@ export type Timeline = {
   max_amplitude: number;
   breathing: {
     reason:
-      | "missing_settings"
       | "invalid_settings"
       | "unsupported_settings"
       | "invalid_timing"
@@ -145,6 +144,5 @@ export type HeartData = {
   wave_dt_s: number;
   phase: number[];
   envelope: number[];
-  breathing_motion: number[];
 };
 export type HeartResult = { reason: string } | HeartData;

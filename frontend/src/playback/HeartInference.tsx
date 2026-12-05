@@ -13,7 +13,8 @@ const reasons: Record<string, string> = {
   quality_flags: "기록에 신호 포화, 지연 또는 재보정이 표시되어 있습니다.",
   weak_signal:
     "흉부 움직임이나 레이더 반사의 변화가 너무 작아 심박수를 추정하기 어렵습니다.",
-  unsupported_subsweep: "심박수를 추정하려면 서브스윕이 필요합니다.",
+  unsupported_subsweep:
+    "송신이 꺼져 있거나 루프백이 켜진 서브스윕에서는 심박수를 추정할 수 없습니다.",
   memory_limit: "메모리 허용 한도를 넘습니다.",
 };
 

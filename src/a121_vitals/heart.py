@@ -106,7 +106,6 @@ class HeartTrace:
     carrier: np.ndarray
     envelope: np.ndarray
     rates: np.ndarray
-    breathing_motion: np.ndarray
 
     def timeline(self) -> dict:
         # Downsample only the display waveforms. Rates stay at the recorded cadence.
@@ -119,7 +118,6 @@ class HeartTrace:
             "bpm": nullable_list(self.rates[:, 2]),
             "wave_dt_s": stride / self.rate, "phase": self.phase[::stride].tolist(),
             "envelope": self.envelope[::stride].tolist(),
-            "breathing_motion": self.breathing_motion[::stride].tolist(),
         }
 
     def window(self, start: int) -> dict:
@@ -185,5 +183,4 @@ def prepare_heart(iq, time, sub, flagged) -> HeartTrace | str:
         profile=profile, time=grid, raw_phase=raw, phase=phase,
         carrier=carrier[:, center - neighbors[0]].copy(), envelope=envelope,
         rates=rolling_rates(phase, envelope, time, rate),
-        breathing_motion=band(raw, (0.08, 0.5), rate),
     )

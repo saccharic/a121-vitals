@@ -7,9 +7,11 @@ A121 Vitals는 Acconeer A121 레이더의 데이터를 재생하고, 심박수�
 
 **[A121 Vitals 웹에서 체험하기](https://saccharic.com/projects/a121-vitals/)**
 
-## Quick start
+## Run the web viewer from a Git checkout
 
-On macOS or Linux, install Python 3.11+ with `venv` and `pip`, and Node.js 22.12+ with `npm`. Run the launcher from the repository root.
+Clone the [GitHub repository](https://github.com/saccharic/a121-vitals).
+On macOS or Linux, install Python 3.11+ with `venv` and `pip`, and Node.js 22.12+ with `npm`.
+Run the launcher from the repository root.
 
 ```sh
 bash run-local.sh
@@ -20,6 +22,16 @@ The launcher installs dependencies on first run and opens [127.0.0.1:8000](http:
 Open a bundled sample or load an A121 `.h5` or `.hdf5` recording up to 32 MiB. Heart-rate estimation requires at least 5 seconds of data and a median frame rate above 32 fps.
 
 Breathing analysis uses the saved Acconeer settings when available. Compatible recordings without saved settings use Acconeer's defaults and the configured frame rate, or one derived from frame timestamps.
+
+## Python package
+
+The wheel and Python source distribution contain the recording inspection CLI and bundled samples.
+Use the Git checkout above for the launcher and web interface.
+After installing the Python package, inspect a local recording with the CLI.
+
+```sh
+a121-vitals inspect --json recording.h5
+```
 
 ## Development checks
 
