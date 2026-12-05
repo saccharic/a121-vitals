@@ -1,6 +1,11 @@
 # a121-vitals
 
-Replay Acconeer A121 Sparse IQ recordings in your browser. Compare heart-rate estimates from phase and amplitude, and view breathing rates from Acconeer Exploration Tool.
+A121 Vitals는 Acconeer A121 레이더의 데이터를 재생하고, 심박수와 호흡수 추정 결과를 확인할 수 있는 오픈소스 웹 뷰어입니다. 기존 Acconeer사의 exploration tool에서는 제공하지 않는, 심박수 추정 기능을 A121 Vitals에서 제공합니다.
+
+제가 직접 운영하는 웹사이트에서 별도 설치 없이 A121 Vitals의 모든 기능을 확인할 수 있습니다!
+별도의 데이터가 없더라도, 기본 제공되는 샘플 데이터를 열어보고, A121 Vitals가 제공하는 여러 심박수 추정치와, 그 원리를 확인할 수 있습니다.
+
+**[A121 Vitals 웹에서 체험하기](https://saccharic.com/projects/a121-vitals/)**
 
 ## Quick start
 
