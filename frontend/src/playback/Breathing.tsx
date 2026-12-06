@@ -125,16 +125,10 @@ export function BreathingTrend({
     <section className="viewer-widget" aria-label="Acconeer 호흡수 추이">
       <div className="plot-card">
         <div className="plot-title">
-          <h4>호흡수 · Acconeer Exptool 제공</h4>
-          {data.window_s != null && (
-            <span>
-              {data.settings_source === "default" && "기본 설정 · "}
-              분석 구간 {data.window_s}초
-            </span>
-          )}
+          <h4>Acconeer Exptool 제공 호흡수</h4>
         </div>
         <SignalPlot
-          label="전체 기록의 Acconeer 호흡수"
+          label="호흡수 추이"
           {...history}
           xDomain={[0, duration]}
           cursor={now}

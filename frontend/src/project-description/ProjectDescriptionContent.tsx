@@ -266,6 +266,16 @@ export default function ProjectDescriptionContent() {
         <EcgComparisonFigure />
         <div className="story-copy figure-copy">
           <EcgComparisonSummary />
+          <p>
+            숨을 쉬지 않은 상태에서 측정한 심박수의 경우에는 좋은 심박수
+            추정값을 얻는데 성공했으나, 자연스럽게 호흡한 경우에는 대부분의
+            경우에서 심박 추정에 실패했으며, 성공했더라도 두 후보 간 bpm의
+            오차가 컸습니다. 즉, 잘 통제된 환경에서는 좋은 추정치를 얻을 수
+            있었으나, 그렇지 못한 경우에는 많은 경우에 좋은 결과를 얻지 못
+            했습니다. 여러 사람의 각기 다른 자세와 움직임, 레이더까지의 거리
+            등이 지속적으로 변화하는 환경에서도 추정값을 안정적으로 얻을 수
+            있을지에 대해서는 추가적인 검증과 연구가 필요합니다.
+          </p>
         </div>
       </section>
 
